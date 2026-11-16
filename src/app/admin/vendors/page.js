@@ -1743,7 +1743,8 @@ export default function VendorsPage() {
         ) : null
       }
     >
-      <section aria-label="Vendor summary" className="vendor-signal-grid">
+        <p className="page-description">{_uiText('Vendor sales exclude online test orders. Sales are order value, not collected cash.')}</p>
+        <section aria-label="Vendor summary" className="vendor-signal-grid">
         <article>
           <span data-tone="teal">
             <Building2 size={18} aria-hidden="true" />

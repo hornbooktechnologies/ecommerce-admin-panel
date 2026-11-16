@@ -1,4 +1,4 @@
-import { rememberListingSource } from "./listing-export-source";
+import { rememberListingSource } from "./listing-export-source.js";
 export const getStoreLocalizationRequest=(storeId,accessToken,tenantId)=>request(`/api/admin/v1/stores/${storeId}/localization`,{accessToken,tenantId});
 export const saveStoreLocalizationRequest=(storeId,body,accessToken,tenantId)=>request(`/api/admin/v1/stores/${storeId}/localization`,{method:'PUT',body,accessToken,tenantId});
 export function sellerRatingsRequest(filters,accessToken,tenantId){return request(`/api/admin/v1/seller-ratings?${new URLSearchParams(filters)}`,{accessToken,tenantId});}
@@ -7,6 +7,7 @@ export function moderateSellerRatingRequest(ratingId,input,accessToken,tenantId)
 const apiOrigin = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
 const apiBase = apiOrigin.replace(/\/$/, "");
 const authBase = "/api/admin/v1/auth";
+export const orderSubstitutionsRequest=(orderId,itemId,context={},warehouseId='')=>request(`/api/admin/v1/orders/${orderId}/items/${itemId}/substitutions${warehouseId?`?warehouseId=${encodeURIComponent(warehouseId)}`:''}`,context);
 export const getCodCollectionRequest=(orderId,accessToken,tenantId)=>request(`/api/admin/v1/orders/${orderId}/cod-collection`,{accessToken,tenantId});
 export const recordCodCollectionRequest=(orderId,body,accessToken,tenantId)=>request(`/api/admin/v1/orders/${orderId}/cod-collection`,{method:'POST',body,accessToken,tenantId});
 const platformTenantBase = "/api/platform/v1/tenants";

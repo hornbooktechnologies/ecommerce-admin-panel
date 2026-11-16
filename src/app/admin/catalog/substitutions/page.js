@@ -28,11 +28,13 @@ function useModal(onClose, ref, blocked = false) {
 function VariantPicker({ accessToken, label, onChange, sourceOnly, tenantId, value, excludeId }) {
   const [query, setQuery] = useState(value ? `${value.productName} · ${value.sku}` : "");
   const [items, setItems] = useState([]); const [loading, setLoading] = useState(false); const [open, setOpen] = useState(false);
+  const [searchError,setSearchError]=useState('');
   useEffect(() => {
     if (!open) return undefined; let current = true; const timer = setTimeout(async () => {
-      setLoading(true);
+      setLoading(true);setSearchError('');
       try { const result = await listSubstitutionVariantsRequest({ search: query, sourceOnly, page: 1, pageSize: 20 }, accessToken, tenantId);
         if (current) setItems(result.items.filter((item) => item.id !== excludeId)); }
+      catch {if(current){setItems([]);setSearchError('Could not load grocery SKUs. Change the search or focus this field to retry.');}}
       finally { if (current) setLoading(false); }
     }, 180);
     return () => { current = false; clearTimeout(timer); };
@@ -41,6 +43,7 @@ function VariantPicker({ accessToken, label, onChange, sourceOnly, tenantId, val
   return <div className="variant-picker"><label><span>{label} <em>*</em></span><div className="variant-picker-input"><Search aria-hidden="true" size={16} /><input autoComplete="off" placeholder="Search product name, code or SKU" required value={query}
     onChange={(event) => { setQuery(event.target.value); onChange(null); setOpen(true); }} onFocus={() => setOpen(true)} /></div></label>
     {open ? <div className="variant-picker-results" role="listbox" aria-label={`${label} results`}>{loading ? <span className="variant-picker-loading">Searching…</span> : items.length ? items.map((item) => <button aria-selected={value?.id === item.id} key={item.id} onClick={() => choose(item)} role="option" type="button"><span>{item.primaryImageUrl ? <i style={{ backgroundImage: `url("${item.primaryImageUrl.replaceAll('"', '%22')}")` }} /> : <i><PackageSearch size={17} /></i>}</span><span><strong>{item.productName}</strong><small>{item.variantName} · {item.sku}{item.salePrice !== null ? ` · ${money.format(item.salePrice)}` : ""}</small></span>{value?.id === item.id ? <Check size={17} /> : null}</button>) : <span className="variant-picker-loading">No matching grocery SKUs</span>}</div> : null}
+    {searchError?<small role="alert">{searchError}</small>:null}
     {value ? <small className="variant-picked"><Check size={13} />Selected: {value.sku}</small> : <small>{sourceOnly ? "Only products with substitutions enabled are shown." : "Choose another active grocery SKU."}</small>}
   </div>;
 }
@@ -65,7 +68,7 @@ function RuleDialog({ accessToken, item, onClose, onSaved, tenantId }) {
     <header><div><p className="eyebrow">Grocery catalog</p><h2 id="substitution-dialog-title">{item ? "Edit substitution rule" : "Add approved substitute"}</h2><p>Set the preferred replacement order and acceptable price difference.</p></div><button aria-label={_uiText("Close")} className="icon-button" disabled={saving} onClick={onClose} type="button"><X size={20} /></button></header>
     <div className="procurement-dialog-body">{error ? <div className="inline-state inline-state-error" role="alert">{error}</div> : null}
       {!item ? <div className="substitution-pair"><VariantPicker accessToken={accessToken} label="Unavailable source SKU" onChange={setSource} sourceOnly tenantId={tenantId} value={source} /><ArrowRight aria-hidden="true" size={22} /><VariantPicker accessToken={accessToken} excludeId={source?.id} label="Approved substitute SKU" onChange={setTarget} tenantId={tenantId} value={target} /></div> : <div className="substitution-edit-pair"><span><small>Source</small><strong>{item.source.productName}</strong><em>{item.source.sku}</em></span><ArrowRight aria-hidden="true" size={20} /><span><small>Substitute</small><strong>{item.substitute.productName}</strong><em>{item.substitute.sku}</em></span></div>}
-      <div className="form-grid substitution-rule-fields"><label className="form-field"><span>Priority <em>*</em></span><input min="1" max="999" required type="number" value={form.priority} onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))} /><small>1 is tried before 2, then 3.</small></label>
+      <div className="form-grid substitution-rule-fields"><label className="form-field"><span>Priority <em>*</em></span><input min="1" max="999" required type="number" value={form.priority} onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))} /><small>Lower numbers appear first in order replacement reviews. Operators choose an eligible option; replacements are not automatic.</small></label>
         <label className="form-field"><span>Maximum price difference</span><div className="input-suffix"><input min="0" max="1000" step="0.01" type="number" value={form.maximumPriceDifferencePercent} onChange={(event) => setForm((current) => ({ ...current, maximumPriceDifferencePercent: event.target.value }))} /><span>%</span></div><small>Leave blank when no rule-specific cap applies.</small></label>
         <label className="form-field catalog-span-2"><span>{_uiText("Status")}</span><select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}><option value="ACTIVE">{_uiText("Active")}</option><option value="INACTIVE">{_uiText("Inactive")}</option></select></label></div>
     </div><footer><span>Changes are written to the permanent audit trail.</span><div><button className="button button-secondary" disabled={saving} onClick={onClose} type="button">{_uiText("Cancel")}</button><button className="button button-success" disabled={saving} type="submit"><Check size={16} />{saving ? _uiText("Saving…") : item ? "Save rule" : "Add substitute"}</button></div></footer>
@@ -93,7 +96,7 @@ export default function CatalogSubstitutionsPage() {
   async function remove() { setSaving(true); setError(""); try { await deleteCatalogSubstitutionRequest(deleting.id, accessToken, tenantId); setDeleting(null); await load(); }
     catch (requestError) { setError(requestError.message || "The rule could not be removed."); } finally { setSaving(false); } }
   const summary = data?.summary || { total: 0, active: 0, coveredSources: 0 };
-  return <AppShell area="admin" currentPath="/admin/catalog/substitutions" eyebrow="Grocery operations" title="Product substitutions" description="Define the approved replacement sequence used when a grocery SKU is unavailable."
+  return <AppShell area="admin" currentPath="/admin/catalog/substitutions" eyebrow="Grocery operations" title="Product substitutions" description="Configure approved grocery replacements. Apply eligible rules from Orders before allocation on unpaid COD/manual orders; customer consent and price limits are checked."
     action={canManage ? <button className="button button-primary" onClick={() => setDialog({})} type="button"><Plus aria-hidden="true" size={17} />Add substitute</button> : null}>
     <CatalogTabs currentPath="/admin/catalog/substitutions" />
     {error ? <div className="inline-state inline-state-error" role="alert"><span>{error}</span><button onClick={() => setError("")} type="button">{_uiText("Dismiss")}</button></div> : null}

@@ -22,7 +22,7 @@ export function AdminAppearance({initialTheme,children}) {
  useLayoutEffect(()=>{setPreference({key:storageKey,value:savedMode(storageKey)||theme.mode});},[storageKey,theme.mode]);
  useLayoutEffect(()=>{const media=window.matchMedia('(prefers-color-scheme: dark)'),sync=()=>setSystemDark(media.matches);sync();media.addEventListener('change',sync);return()=>media.removeEventListener('change',sync);},[]);
  useLayoutEffect(()=>{const root=document.documentElement;root.dataset.theme=mode;root.dataset.appearanceScope=scopeKey;root.dataset.appearanceRevision=theme.revision;},[mode,scopeKey,theme.revision]);
- const toggle=useCallback(()=>{const next=mode==='dark'?'light':'dark';const apply=()=>{document.documentElement.dataset.theme=next;try{localStorage.setItem(storageKey,next);}catch{}setPreference({key:storageKey,value:next});};if(document.startViewTransition&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(apply);else apply();},[mode,storageKey]);
+ const toggle=useCallback(()=>{const next=mode==='dark'?'light':'dark';const apply=()=>{document.documentElement.dataset.theme=next;try{localStorage.setItem(storageKey,next);}catch{/* Storage may be blocked; keep the appearance active for this visit. */}setPreference({key:storageKey,value:next});};if(document.startViewTransition&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(apply);else apply();},[mode,storageKey]);
  const value=useMemo(()=>({mode,toggle}),[mode,toggle]);
  return <AppearanceContext.Provider value={value}><style data-workspace-appearance dangerouslySetInnerHTML={{__html:theme.cssText}} />{children}</AppearanceContext.Provider>;
 }

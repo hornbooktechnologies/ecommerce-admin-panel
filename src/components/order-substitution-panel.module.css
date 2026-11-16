@@ -1,0 +1,21 @@
+.panel {min-width:0;}
+.content {padding:24px;display:grid;gap:18px;min-width:0;}
+.help {margin:0;color:var(--muted);font-size:13px;line-height:1.65;}
+.item {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--border);min-width:0;}
+.item>div {min-width:0;overflow-wrap:anywhere;}
+.item strong,.item small {display:block;}
+.item small,.item p {font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0 0;}
+.item button {flex-shrink:0;}
+.form {display:grid;gap:18px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:16px;min-width:0;}
+.form h4 {margin:0;font-size:18px;}
+.form textarea {min-height:90px;resize:vertical;}
+.form :is(select,input,textarea) {width:100%;min-width:0;scroll-margin:30px;}
+.notice {margin:0;border-radius:12px;padding:14px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));font-size:13px;line-height:1.65;overflow-wrap:anywhere;}
+.approval {margin:0;padding:16px;border:1px solid var(--border);border-radius:12px;min-width:0;display:grid;gap:14px;}
+.approval legend {font-size:13px;font-weight:700;padding:0 6px;}
+.check {display:flex;align-items:flex-start;gap:12px;line-height:1.6;font-size:13px;cursor:pointer;min-height:44px;}
+.check input[type=checkbox] {appearance:auto;width:18px;height:18px;min-height:18px;flex:0 0 18px;margin:3px 0 0;accent-color:var(--accent);}
+.form [aria-invalid=true] {outline:2px solid var(--danger,#c44);outline-offset:2px;}
+.form a {text-decoration:underline;}
+.actions {display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;}
+@media(max-width:640px){.content{padding:16px}.item{align-items:stretch;flex-direction:column}.item button{width:100%}.form{padding:14px}.actions{flex-direction:column}.actions button{width:100%;min-height:44px}.form :is(select,input,textarea){font-size:16px}}

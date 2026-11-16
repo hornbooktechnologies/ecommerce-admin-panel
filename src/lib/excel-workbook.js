@@ -21,7 +21,7 @@ function cellValue(value, column) {
   }
   if (typeof value === 'boolean') return value;
   // Always a string, never a formula/hyperlink object (including leading =,+,-,@).
-  return plainText(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, 32767);
+  return Array.from(plainText(value)).filter(character => {const code=character.charCodeAt(0);return code>31||code===9||code===10||code===13;}).join('').slice(0, 32767);
 }
 
 export async function createListingWorkbook({ rows, columns, title, signal, onProgress = () => {} }) {
@@ -52,7 +52,7 @@ export async function createListingWorkbook({ rows, columns, title, signal, onPr
   }
   signal?.throwIfAborted();
   const blob = await writeExcelFile(sheetData, {
-    sheet: String(title || 'Records').replace(/[\\/*?:\[\]]/g, ' ').slice(0, 31) || 'Records',
+    sheet: String(title || 'Records').replace(/[\\/*?:[\]]/g, ' ').slice(0, 31) || 'Records',
     columns: widths, stickyRowsCount: 1, dateFormat: 'dd mmm yyyy hh:mm'
   }, { fontFamily: 'Calibri', fontSize: 11 }).toBlob();
   signal?.throwIfAborted();

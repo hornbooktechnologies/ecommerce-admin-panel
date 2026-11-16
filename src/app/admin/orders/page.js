@@ -14,6 +14,7 @@ import { TablePagination } from "@/components/table-pagination";
 import { NewOrderDialog } from "@/components/new-order-dialog";
 import {CodCollectionPanel} from '@/components/cod-collection-panel';
 import { FulfillmentWorkspace } from "@/components/fulfillment-workspace";
+import { OrderSubstitutionPanel } from '@/components/order-substitution-panel';
 import { canUser, tenantIdForUser } from "@/lib/auth-routing";
 import { listOrdersRequest, orderDetailsRequest, transitionOrderRequest } from "@/lib/api-client";
 
@@ -51,6 +52,9 @@ function OrderDialog({ accessToken, canManage, canCollect, onClose, onUpdated, o
   const [error, setError] = useState("");
   const [notes, setNotes] = useState("");
   const [cancelMode, setCancelMode] = useState(false);
+  const [replacementNotice,setReplacementNotice]=useState('');
+  const [replacementReview,setReplacementReview]=useState(false);
+  const locked=saving||replacementReview;
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try { setDetails(await orderDetailsRequest(orderId, accessToken, tenantId)); }
@@ -60,11 +64,11 @@ function OrderDialog({ accessToken, canManage, canCollect, onClose, onUpdated, o
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
+      if (event.key === "Escape" && !saving && !replacementReview) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
+  }, [onClose, saving, replacementReview]);
 
   async function changeStatus(status) {
     setSaving(true); setError("");
@@ -81,18 +85,20 @@ function OrderDialog({ accessToken, canManage, canCollect, onClose, onUpdated, o
   const order = details?.order;
   const next = order ? nextStep[order.status] : null;
   const canCancel = canManage && order && !["COMPLETED", "CANCELLED"].includes(order.status);
-  return <div className="dialog-backdrop order-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
+  return <div className="dialog-backdrop order-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !locked) onClose(); }}>
     <section aria-labelledby="order-dialog-title" aria-modal="true" className="order-dialog" role="dialog">
-      <header className="order-dialog-header"><div className="order-dialog-title"><span className="dialog-icon" data-tone="positive"><ShoppingBag size={19} aria-hidden="true" /></span><div><p className="eyebrow">Order workspace</p><h2 id="order-dialog-title">{order?.orderNumber || "Loading order"}</h2>{order ? <span>{formatDate(order.placedAt || order.createdAt)} · {order.storeName}</span> : null}</div></div><button aria-label="Close order details" className="icon-button" disabled={saving} onClick={onClose} type="button"><X size={18} aria-hidden="true" /></button></header>
+      <header className="order-dialog-header"><div className="order-dialog-title"><span className="dialog-icon" data-tone="positive"><ShoppingBag size={19} aria-hidden="true" /></span><div><p className="eyebrow">Order workspace</p><h2 id="order-dialog-title">{order?.orderNumber || "Loading order"}</h2>{order ? <span>{formatDate(order.placedAt || order.createdAt)} · {order.storeName}</span> : null}</div></div><button aria-label="Close order details" className="icon-button" disabled={locked} onClick={onClose} type="button"><X size={18} aria-hidden="true" /></button></header>
       {loading ? <GlobalLoader inline label="Loading order details" /> : error && !details ? <div className="order-dialog-load-error inline-state inline-state-error" role="alert"><span>{error}</span><button onClick={load} type="button">{_uiText("Try again")}</button></div> : details ? <>
         <div className="order-dialog-scroll">
           <section className="order-status-strip" aria-label="Order statuses"><div><small>{_uiText("Order")}</small><Status tone={statusTone[order.status]}>{statusLabel(order.status)}</Status></div><div><small>{_uiText("Payment")}</small><Status tone={statusTone[order.paymentStatus]}>{order.paymentMethod === "ONLINE_TEST" ? `Test · ${statusLabel(order.paymentStatus)}` : order.paymentMethod === "COD" ? `COD · ${statusLabel(order.paymentStatus)}` : statusLabel(order.paymentStatus)}</Status></div><div><small>{_uiText("Fulfilment")}</small><Status tone={statusTone[order.fulfillmentStatus]}>{statusLabel(order.fulfillmentStatus)}</Status></div><div className="order-total"><small>{_uiText("Order total")}</small><strong>{money.format(order.grandTotal)}</strong></div></section>
-          {order.paymentMethod==='COD'&&<CodCollectionPanel orderId={orderId} accessToken={accessToken} tenantId={tenantId} canCollect={canCollect} locked={saving} onBusyChange={setSaving} onRecorded={async()=>{await load();onUpdated();}} onReload={load}/>}
+          {order.paymentMethod==='COD'&&<CodCollectionPanel orderId={orderId} accessToken={accessToken} tenantId={tenantId} canCollect={canCollect} locked={locked} onBusyChange={setSaving} onRecorded={async()=>{await load();onUpdated();}} onReload={load}/>}
           <div className="order-detail-grid">
             <div className="order-detail-main">
               <section className="order-panel"><header><div><p className="eyebrow">Line items</p><h3>{details.items.length} product line{details.items.length === 1 ? "" : "s"}</h3> </div><span>{order.totalQuantity.toLocaleString("en-IN")} units</span></header><div className="order-line-items">{details.items.map((item) => <article key={item.id}><div className="order-item-image">{item.product?.imageUrl || item.product?.imageUrls?.[0] ? <img alt="" src={item.product.imageUrl || item.product.imageUrls[0]} /> : <PackageCheck size={19} aria-hidden="true" />}</div><div className="order-item-copy"><strong>{item.productName}</strong><span>{item.variantName || "Standard"} · {item.sku}</span><small>{_uiText("Sold by")} {item.merchantName}{item.substitutionPreference ? ` · ${statusLabel(item.substitutionPreference)}` : ""}</small></div><div className="order-item-quantity"><small>Qty</small><strong>{item.actualWeight || item.quantity}</strong></div><div className="order-item-price"><small>{money.format(item.unitPrice)} each</small><strong>{money.format(item.lineTotal)}</strong></div></article>)}</div><footer className="order-totals"><span><small>{_uiText("Subtotal")}</small><strong>{money.format(order.subtotal)}</strong></span><span><small>{_uiText("Discount")}</small><strong>−{money.format(order.discountTotal)}</strong></span><span><small>Delivery charge</small><strong>{money.format(order.shippingTotal ?? 0)}</strong></span><span><small>Tax</small><strong>{money.format(order.taxTotal)}</strong></span><span className="order-grand-total"><small>{_uiText("Total")}</small><strong>{money.format(order.grandTotal)}</strong></span></footer></section>
               <section className="order-panel"><header><div><p className="eyebrow">Marketplace split</p><h3>{_uiText("Seller orders")}</h3></div><span>{details.sellerOrders.length} allocation{details.sellerOrders.length === 1 ? "" : "s"}</span></header><div className="seller-order-list">{details.sellerOrders.map((seller) => <article key={seller.id}><span className="seller-order-icon"><Store size={17} aria-hidden="true" /></span><span><strong>{seller.merchantName}</strong><small>{seller.number}</small></span><Status tone={statusTone[seller.status]}>{statusLabel(seller.status)}</Status><strong>{money.format(seller.grandTotal)}</strong></article>)}</div></section>
-              <FulfillmentWorkspace accessToken={accessToken} canManage={canManage} details={details} onChanged={async () => { await load(); onUpdated(); }} orderId={orderId} tenantId={tenantId} />
+              {replacementNotice?<p role="status" className="inline-state">{replacementNotice}</p>:null}
+              <OrderSubstitutionPanel accessToken={accessToken} details={details} onBusyChange={setReplacementReview} onChanged={async()=>{await load();setReplacementNotice('Replacement recorded. The customer’s bill has not increased.');onUpdated();}} orderId={orderId} tenantId={tenantId}/>
+              <FulfillmentWorkspace accessToken={accessToken} canManage={canManage && !locked} details={details} onChanged={async () => { await load(); onUpdated(); }} orderId={orderId} tenantId={tenantId} />
             </div>
             <aside className="order-detail-side">
               <section className="order-info-card"><span className="order-info-icon" data-tone="teal"><UserRound size={17} aria-hidden="true" /></span><div><small>{_uiText("Customer")}</small><strong>{order.customerName}</strong><p>{order.customerEmail || "No email"}<br />{order.customerPhone || "No phone"}</p></div></section>
@@ -104,7 +110,7 @@ function OrderDialog({ accessToken, canManage, canCollect, onClose, onUpdated, o
           {error ? <div className="inline-state inline-state-error order-action-error" role="alert">{error}</div> : null}
         </div>
         {canManage && (next || canCancel) ? <footer className="order-dialog-actions">
-          {cancelMode ? <div className="order-cancel-confirm"><label className="form-field"><span>Cancellation reason <em>*</em></span><input autoFocus minLength={3} placeholder="Explain why this order is being cancelled" value={notes} onChange={(event) => setNotes(event.target.value)} /></label><div><button className="button button-secondary" disabled={saving} onClick={() => { setCancelMode(false); setNotes(""); }} type="button">Keep order</button><button className="button button-danger" disabled={saving || notes.trim().length < 3} onClick={() => changeStatus("CANCELLED")} type="button">{saving ? "Cancelling…" : "Confirm cancellation"}</button></div></div> : <><span>Lifecycle changes are written to the permanent audit trail.</span><div>{canCancel ? <button className="button button-danger-outline" disabled={saving} onClick={() => setCancelMode(true)} type="button"><CircleX size={16} aria-hidden="true" />Cancel order</button> : null}{next ? <button className={next.status === "COMPLETED" ? "button button-success" : "button button-primary"} disabled={saving} onClick={() => changeStatus(next.status)} type="button">{saving ? "Updating…" : next.label}<ArrowRight size={16} aria-hidden="true" /></button> : null}</div></>}
+          {cancelMode ? <div className="order-cancel-confirm"><label className="form-field"><span>Cancellation reason <em>*</em></span><input autoFocus minLength={3} placeholder="Explain why this order is being cancelled" value={notes} onChange={(event) => setNotes(event.target.value)} /></label><div><button className="button button-secondary" disabled={locked} onClick={() => { setCancelMode(false); setNotes(""); }} type="button">Keep order</button><button className="button button-danger" disabled={locked || notes.trim().length < 3} onClick={() => changeStatus("CANCELLED")} type="button">{saving ? "Cancelling…" : "Confirm cancellation"}</button></div></div> : <><span>{replacementReview?'Finish or close the replacement review before other order actions.':'Lifecycle changes are written to the permanent audit trail.'}</span><div>{canCancel ? <button className="button button-danger-outline" disabled={locked} onClick={() => setCancelMode(true)} type="button"><CircleX size={16} aria-hidden="true" />Cancel order</button> : null}{next ? <button className={next.status === "COMPLETED" ? "button button-success" : "button button-primary"} disabled={locked} onClick={() => changeStatus(next.status)} type="button">{saving ? "Updating…" : next.label}<ArrowRight size={16} aria-hidden="true" /></button> : null}</div></>}
         </footer> : null}
       </> : null}
     </section>

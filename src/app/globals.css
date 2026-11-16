@@ -13221,7 +13221,7 @@ tbody tr:focus-within td:first-child {
 .seller-price-list-grid .row-action { width: 100%; justify-content: center; }
 
 .seller-pricing-backdrop { position: fixed !important; inset: 0 !important; z-index: 10050 !important; display: grid !important; place-items: center !important; overflow: hidden !important; padding: clamp(12px, 3vw, 32px); }
-.seller-pricing-dialog { width: min(900px, 100%); max-height: calc(100dvh - clamp(24px, 6vw, 64px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; color: var(--ink); background: color-mix(in srgb, var(--panel) 97%, transparent); border: 1px solid var(--line-strong); border-radius: calc(19px * var(--theme-radius-scale, 1)); box-shadow: 0 30px 90px rgba(0, 0, 0, .32); backdrop-filter: blur(24px); animation: seller-pricing-enter 180ms var(--ease-standard) both; }
+.seller-pricing-dialog { width: min(900px, 100%); max-height: calc(100dvh - clamp(24px, 6vw, 64px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: calc(19px * var(--theme-radius-scale, 1)); box-shadow: 0 30px 90px rgba(0, 0, 0, .32); backdrop-filter: blur(24px); animation: seller-pricing-enter 180ms var(--ease-standard) both; }
 .seller-price-list-dialog { width: min(720px, 100%); }
 @keyframes seller-pricing-enter { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .seller-pricing-dialog-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 19px 22px; border-bottom: 1px solid var(--line); }
@@ -13230,7 +13230,7 @@ tbody tr:focus-within td:first-child {
 .seller-pricing-dialog-head h2 { margin: 3px 0; font-size: calc((clamp(18px, 2.4vw, 23px)) * var(--theme-text-scale, 1)); }
 .seller-pricing-dialog-head small { color: var(--muted); font-size: calc((11px) * var(--theme-text-scale, 1)); }
 .seller-pricing-form { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px 26px; scrollbar-gutter: stable; }
-.seller-pricing-form > section { padding: 18px; background: var(--canvas-soft); border: 1px solid var(--line); border-radius: calc(15px * var(--theme-radius-scale, 1)); }
+.seller-pricing-form > section { padding: 18px; background: var(--canvas); border: 1px solid var(--line); border-radius: calc(15px * var(--theme-radius-scale, 1)); }
 .seller-pricing-form > section + section { margin-top: 15px; }
 .seller-pricing-form > section > header { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; }
 .seller-pricing-form > section > header > span { width: 29px; height: 29px; flex: 0 0 auto; display: grid; place-items: center; color: var(--accent-strong); background: var(--accent-soft); border-radius: calc(9px * var(--theme-radius-scale, 1)); font-size: calc((11px) * var(--theme-text-scale, 1)); font-weight: 800; }
@@ -13238,14 +13238,15 @@ tbody tr:focus-within td:first-child {
 .seller-pricing-form h3 { font-size: calc((13px) * var(--theme-text-scale, 1)); }
 .seller-pricing-form p { margin-top: 2px; color: var(--muted); font-size: calc((10px) * var(--theme-text-scale, 1)); }
 .seller-pricing-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.seller-pricing-form .form-field > span:first-child { color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
 .seller-pricing-span-2 { grid-column: 1 / -1; }
 .seller-pricing-form select { padding-right: 42px; }
-.seller-pricing-dialog-actions { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 22px; background: color-mix(in srgb, var(--panel) 95%, transparent); border-top: 1px solid var(--line); box-shadow: 0 -10px 25px rgba(0, 0, 0, .04); }
+.seller-pricing-dialog-actions { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 22px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -10px 25px rgba(0, 0, 0, .04); }
 .seller-pricing-dialog-actions > span { color: var(--muted); font-size: calc((10px) * var(--theme-text-scale, 1)); }
 .seller-pricing-dialog-actions > div { display: flex; align-items: center; gap: 9px; }
-.seller-tax-switch { min-height: 58px; display: flex; align-items: center; gap: 11px; padding: 11px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: calc(11px * var(--theme-radius-scale, 1)); cursor: pointer; }
+.seller-tax-switch { min-height: 58px; display: flex; align-items: center; gap: 11px; padding: 11px 13px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(11px * var(--theme-radius-scale, 1)); cursor: pointer; }
 .seller-tax-switch input { position: absolute; opacity: 0; pointer-events: none; }
-.seller-tax-switch > span { width: 26px; height: 26px; display: grid; place-items: center; color: transparent; background: var(--canvas-soft); border: 1px solid var(--line-strong); border-radius: calc(8px * var(--theme-radius-scale, 1)); transition: color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard); }
+.seller-tax-switch > span { width: 26px; height: 26px; display: grid; place-items: center; color: transparent; background: var(--canvas); border: 1px solid var(--line-strong); border-radius: calc(8px * var(--theme-radius-scale, 1)); transition: color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard); }
 .seller-tax-switch input:checked + span { color: white; background: var(--accent); border-color: var(--accent); }
 .seller-tax-switch > div { display: grid; gap: 2px; }
 .seller-tax-switch strong { font-size: calc((11px) * var(--theme-text-scale, 1)); }
@@ -14207,6 +14208,10 @@ tbody tr:focus-within td:first-child {
 .rating-filters { display: grid; grid-template-columns: minmax(190px, 1.5fr) minmax(125px, .75fr) minmax(130px, .72fr) minmax(170px, 1fr) auto; width: min(850px, 100%); }
 .rating-filters .compact-search { min-width: 0; }
 .rating-filters select { min-width: 0; }
+.rating-photo-filter { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; min-height: 44px; margin: 8px 0 12px; padding-block: 6px; color: var(--ink); font-size: .875rem; line-height: 1.5; cursor: pointer; }
+.rating-photo-filter > input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; padding: 0; accent-color: var(--action); cursor: pointer; }
+.rating-photo-filter > span { min-width: 0; overflow-wrap: anywhere; }
+.rating-photo-filter:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .rating-table { min-width: 1120px; }
 .rating-table th, .rating-table td { padding-inline: 11px; }
 .rating-table th:first-child { width: 24%; }

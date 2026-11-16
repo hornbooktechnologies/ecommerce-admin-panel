@@ -52,6 +52,9 @@ export default function BulkOperationsPage() {
   const [mode, setMode] = useState("import"); const [products, setProducts] = useState(null); const [selected, setSelected] = useState([]);
   const [productPage, setProductPage] = useState(1); const [productPageSize, setProductPageSize] = useState(10); const fileInput = useRef(null);
   const [resumeConfirmed, setResumeConfirmed] = useState(false);
+  const [jobsLoading, setJobsLoading] = useState(false);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const loading = jobsLoading || productsLoading || Boolean(busy);
   const reviewPanel = useRef(null);
   const canReadJobs = canUser(user, "admin", "bulk.read", tenantId);
   const canUpdateProducts = canUser(user, "admin", "catalog.product.update", tenantId);
@@ -60,13 +63,17 @@ export default function BulkOperationsPage() {
 
   const loadJobs = useCallback(async () => {
     if (!tenantId || !canReadJobs) return;
+    setJobsLoading(true);
     try { setJobs(await listBulkImportJobsRequest(jobFilters, accessToken, tenantId)); }
     catch (requestError) { setError(requestError.message || "Import history could not be loaded."); }
+    finally { setJobsLoading(false); }
   }, [accessToken, canReadJobs, jobFilters, tenantId]);
   const loadProducts = useCallback(async () => {
     if (!tenantId || mode !== "status") return;
+    setProductsLoading(true);
     try { setProducts(await listCatalogProductsRequest({ search: "", status: "ALL", vertical: "ALL", page: productPage, pageSize: productPageSize }, accessToken, tenantId)); }
     catch (requestError) { setError(requestError.message || "Products could not be loaded."); }
+    finally { setProductsLoading(false); }
   }, [accessToken, mode, productPage, productPageSize, tenantId]);
   useEffect(() => { loadJobs(); }, [loadJobs]); useEffect(() => { loadProducts(); }, [loadProducts]);
   useEffect(() => {

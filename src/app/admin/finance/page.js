@@ -121,6 +121,7 @@ export default function MarketplaceFinancePage() {
   }
   const action = canManage ? <div className="finance-page-actions"><button className="button button-secondary" disabled={reconciling} onClick={reconcile} type="button"><Landmark aria-hidden="true" size={17} />{reconciling ? "Posting…" : "Post eligible orders"}</button><button className="button button-primary" onClick={() => setEditor({})} type="button"><Plus aria-hidden="true" size={17} />New commission rule</button></div> : null;
   return <AppShell action={action} area="admin" currentPath="/admin/finance" eyebrow="Marketplace finance" title="Vendor ledger" description="Review merchant balances and control effective-dated commission terms in INR.">
+    <p className="page-description">{_uiText('Test orders are excluded. Ledger balances are not collected cash or confirmed payouts. Summary cards cover all business entries; filters affect the listing only.')}</p>
     {loading && !result ? <FinanceSkeleton /> : <><section className="finance-signals" aria-label="Marketplace balance summary">
       <article><span><WalletCards aria-hidden="true" size={19} /></span><div><small>Current balance</small><strong>{money.format(summary.currentBalance)}</strong><em>Net merchant payable</em></div></article>
       <article><span><CalendarClock aria-hidden="true" size={19} /></span><div><small>Unsettled</small><strong>{money.format(summary.unsettledBalance)}</strong><em>Awaiting settlement</em></div></article>
