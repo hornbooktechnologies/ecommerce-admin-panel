@@ -13370,6 +13370,22 @@ tbody tr:focus-within td:first-child {
 .procurement-tabs button span { min-width: 24px; padding: 2px 6px; border-radius: calc(999px * var(--theme-radius-scale, 1)); background: color-mix(in srgb, currentColor 10%, transparent); font-size: .7rem; text-align: center; }
 .procurement-tabs button[aria-selected="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 8%, transparent); }
 .procurement-filters { grid-template-columns: minmax(220px, 1fr) minmax(180px, 240px) auto; }
+.procurement-table th:last-child, .procurement-table td:last-child { padding-inline: 12px; white-space: nowrap; }
+/* A labelled row action must not inherit the square icon-only button layout. */
+.procurement-open-action {
+  height: auto;
+  min-height: 44px;
+  min-width: 84px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.procurement-open-action svg { flex: 0 0 auto; }
+.procurement-open-action:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .procurement-table td > small, .procurement-lines-table td > small { display: block; margin-top: 4px; color: var(--muted); }
 .procurement-progress { display: block; width: 110px; height: 5px; margin-top: 7px; overflow: hidden; border-radius: calc(999px * var(--theme-radius-scale, 1)); background: color-mix(in srgb, var(--line) 72%, transparent); }
 .procurement-progress i { display: block; height: 100%; border-radius: inherit; background: var(--positive); transition: width 260ms ease; }

@@ -52,7 +52,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationInbox } from "@/components/notification-inbox";
 import { CommerceBackground } from "@/components/commerce-background";
 import { navigationForUser, merchantIdForUser } from "@/lib/auth-routing";
-import { groupNavigation } from "@/lib/inbox-navigation";
+import { sidebarNavigation } from "@/lib/inbox-navigation";
 import {LocalizationControls,useLocalization} from '@/localization/provider';
 
 const icons = {
@@ -219,6 +219,34 @@ function AppShellLoading({ area, children }) {
   );
 }
 
+// A route change remounts this disclosure so a deep link always reveals its destination.
+function WorkflowGroup({ label, number, current, initial, compact, storageKey, children }) {
+  const [expanded, setExpanded] = useState(current || initial);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      setExpanded(current || (saved === null ? initial : saved === "true"));
+    } catch { /* Use the initial state when storage is unavailable. */ }
+  }, [current, initial, storageKey]);
+
+  function toggle(event) {
+    event.preventDefault();
+    const next = !expanded;
+    setExpanded(next);
+    try { localStorage.setItem(storageKey, String(next)); } catch { /* Optional preference. */ }
+  }
+
+  return (
+    <details className="workspace-nav-group" open={compact || expanded}>
+      <summary onClick={toggle}>
+        {number && <b className="workflow-step" aria-hidden="true">{number}</b>}
+        <span>{label}</span><ChevronDown size={14} aria-hidden="true" />
+      </summary>
+      <div className="workspace-nav-group-items">{children}</div>
+    </details>
+  );
+}
+
 function AppShellContent({ area, currentPath, eyebrow, title, description, action, backgroundPaused = false, children }) {
  const {t: _uiText}=useUiLocalization();
 
@@ -250,7 +278,8 @@ function AppShellContent({ area, currentPath, eyebrow, title, description, actio
   const contextTenantId = activeContext?.id || null;
   const items = navigationForUser(user, area, contextTenantId);
   const merchantId = area === "vendor" ? merchantIdForUser(user, contextTenantId) : null;
-  const groups = groupNavigation(items);
+  const { links, groups } = sidebarNavigation(items, area, sidebarCollapsed && !compactViewport);
+  const sectionKey = JSON.stringify(["commerce.sidebar.v1", user.id, area, contextTenantId, merchantId]);
   const currentItem = [...items]
     .sort((left, right) => right.href.length - left.href.length)
     .find((item) => item.href === currentPath || (item.matchPrefix && currentPath.startsWith(`${item.matchPrefix}/`))
@@ -301,6 +330,21 @@ function AppShellContent({ area, currentPath, eyebrow, title, description, actio
   async function handleLogout() {
     await logout();
     router.replace("/login");
+  }
+
+  function renderLink(item, primary) {
+    const Icon = icons[item.icon] || ClipboardList;
+    const active = primary && item.href === currentItem.href;
+    const label = t(item.label);
+    return (
+      <Link key={item.href} aria-label={label} aria-current={active ? "page" : undefined} className="nav-link"
+        data-active={active || undefined} data-icon={item.icon} href={item.href} onClick={() => setNavigationOpen(false)}
+        ref={active ? activeLinkRef : undefined} title={label}>
+        <span className="nav-link-icon"><Icon size={17} aria-hidden="true" /></span>
+        <span className="nav-link-label">{label}</span>
+        <ChevronRight className="nav-link-arrow" size={14} aria-hidden="true" />
+      </Link>
+    );
   }
 
   function toggleSidebar() {
@@ -369,23 +413,15 @@ function AppShellContent({ area, currentPath, eyebrow, title, description, actio
 
         <div className="nav-section-label"><span>{_uiText("Workspace")}</span><i>{items.length}</i></div>
         <nav className="primary-nav" aria-label={_uiText("Workspace pages")}>
-          {groups.map((group, index) => <details className="workspace-nav-group" key={`${group.id}:${sidebarCollapsed && !compactViewport}`}
-            open={(!compactViewport && sidebarCollapsed) || index === 0 || group.items.some(item => item.href === currentItem?.href)}>
-            <summary><span>{t(group.label)}</span><ChevronDown size={14} aria-hidden="true" /></summary>
-            <div className="workspace-nav-group-items">{group.items.map((item) => {
-            const Icon = icons[item.icon] || ClipboardList;
-            const active = item.href === currentPath
-              || (item.matchPrefix && currentPath.startsWith(`${item.matchPrefix}/`))
-              || (item.href !== `/${area}` && currentPath.startsWith(`${item.href}/`));
-
-            return (
-              <Link aria-current={active ? "page" : undefined} className="nav-link" data-active={active || undefined} data-icon={item.icon} href={item.href} key={item.href} onClick={() => setNavigationOpen(false)} ref={active ? activeLinkRef : undefined} title={!compactViewport && sidebarCollapsed ? item.label : undefined}>
-                <span className="nav-link-icon"><Icon size={17} aria-hidden="true" /></span>
-                <span className="nav-link-label">{t(item.label)}</span>
-                <ChevronRight className="nav-link-arrow" size={14} aria-hidden="true" />
-              </Link>
-            );
-          })}</div></details>)}
+          {links.map(item => renderLink(item, !item.group))}
+          {groups.map((group, index) => (
+            <WorkflowGroup key={sectionKey + group.id + currentPath} storageKey={sectionKey + group.id}
+              label={t(group.label)} number={groups.length === 6 ? index + 1 : null}
+              current={group.items.some(item => item.href === currentItem.href)}
+              initial={index === 0 && !currentItem.group} compact={!compactViewport && sidebarCollapsed}>
+              {group.items.map(item => renderLink(item, true))}
+            </WorkflowGroup>
+          ))}
         </nav>
 
         <div className="sidebar-foot">

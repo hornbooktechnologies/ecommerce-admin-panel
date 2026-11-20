@@ -10,6 +10,13 @@ export function groupNavigation(items) {
   return [...groups.values()].sort((a, b) => a.order - b.order);
 }
 
+// Consume only API-authorized items. Older sessions can still render their original groups.
+export function sidebarNavigation(items, area, compactRail = false) {
+  if (area !== "admin") return { links: items, groups: [] };
+  const links = items.filter(item => item.pinned || (item.shortcut && !compactRail));
+  return { links, groups: groupNavigation(items.filter(item => !item.pinned)) };
+}
+
 export function notificationDestination(notification, { area, tenantId, merchantId, items }) {
   const target = notification?.target;
   if (!uuid.test(target?.id || "")) return null;

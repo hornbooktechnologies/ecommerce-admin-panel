@@ -43,6 +43,14 @@
 .notification-skeleton i { display: block; width: 65%; height: 14px; margin-bottom: 14px; background: var(--line); border-radius: calc(4px * var(--theme-radius-scale, 1)); animation: inbox-pulse 1.4s ease-in-out infinite alternate; }
 .notification-skeleton i + i { width: 90%; height: 34px; }
 .workspace-nav-group { min-width: 0; }
+@media (max-width: 1024px) {
+  .sidebar .primary-nav, .workspace-nav-group-items { grid-template-columns: minmax(0, 1fr); }
+  .sidebar .primary-nav .nav-link { min-width: 0; overflow: clip; }
+  #workspace-navigation .primary-nav .nav-link:is(:hover, [aria-current="page"]) { transform: none; }
+}
+.workflow-step { display: grid; place-items: center; flex: none; min-width: 1.7em; min-height: 1.7em; border-radius: 50%; background: var(--sidebar-hover); color: var(--sidebar-ink); font-variant-numeric: tabular-nums; }
+.workspace-nav-group > summary > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sidebar .primary-nav .nav-link-label { white-space: normal; overflow-wrap: anywhere; }
 .workspace-nav-group > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; font-size: calc((11px) * var(--theme-text-scale, 1)); font-weight: 800; letter-spacing: .04em; color: var(--sidebar-muted); cursor: pointer; border-radius: calc(8px * var(--theme-radius-scale, 1)); }
 .workspace-nav-group > summary::-webkit-details-marker { display: none; }
 .workspace-nav-group > summary:hover { background: var(--sidebar-hover); color: var(--sidebar-ink); }
@@ -55,6 +63,19 @@
 @keyframes inbox-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes inbox-pulse { to { opacity: .45; } }
 @media (min-width: 1025px) {
+  /* Hidden text must not wrap into a tall column or take up flex gaps in the icon rail. */
+  .app-frame[data-sidebar-collapsed] .nav-link-label,
+  .app-frame[data-sidebar-collapsed] .nav-link-arrow,
+  .app-frame[data-sidebar-collapsed] .context-switcher-copy,
+  .app-frame[data-sidebar-collapsed] .context-switcher > svg,
+  .app-frame[data-sidebar-collapsed] .sidebar-foot-copy {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .app-frame[data-sidebar-collapsed] .workspace-nav-group > summary { display: none; }
   .app-frame[data-sidebar-collapsed] .workspace-nav-group-items { padding-bottom: 8px; border-bottom: 1px solid var(--sidebar-line); }
 }

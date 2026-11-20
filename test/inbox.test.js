@@ -1,10 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupNavigation, notificationDestination, notificationTarget, notificationTime } from "../src/lib/inbox-navigation.js";
+import { groupNavigation, sidebarNavigation, notificationDestination, notificationTarget, notificationTime } from "../src/lib/inbox-navigation.js";
 import { listInboxRequest, inboxUnreadRequest, markInboxRequest, markAllInboxRequest } from "../src/lib/api-client.js";
 
 const tenantId = "018f47f2-6b6d-7c34-ae31-8f4f17b79b79";
 const id = "018f47f2-6b6d-7c34-ae31-8f4f17b79b88";
+test("shortcuts do not grant pages or duplicate icons on the compact rail", () => {
+  const dashboard = { href: "/admin", pinned: true };
+  const orders = { href: "/admin/orders", shortcut: true, group: { id: "orders", order: 5 } };
+  const items = [dashboard, orders];
+  assert.deepEqual(sidebarNavigation(items, "admin").links, items);
+  assert.deepEqual(sidebarNavigation(items, "admin", true).links, [dashboard]);
+  assert.deepEqual(sidebarNavigation(items, "admin", true).groups[0].items, [orders]);
+  assert.deepEqual(sidebarNavigation([dashboard], "admin"), { links: [dashboard], groups: [] });
+  assert.deepEqual(sidebarNavigation([], "admin"), { links: [], groups: [] });
+  assert.deepEqual(sidebarNavigation(items, "vendor"), { links: items, groups: [] });
+});
+
 test("grouping uses API metadata and preserves only granted items", () => {
   const items = [{ href: "/admin/catalog/products", group: { id: "products", label: "Products & stock", order: 1 } },
     { href: "/admin/orders", group: { id: "daily", label: "Daily operations", order: 0 } }];
