@@ -42,5 +42,5 @@ export function dashboardAge(value, now = Date.now()) {
 export function dashboardDate(value, options = { weekday: "short", day: "numeric" }) {
   const date = value ? new Date(value) : null;
   return date && Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("en-IN", { ...options, timeZone: "UTC" }).format(date) : "Date unavailable";
+    ? new Intl.DateTimeFormat("en-IN", { ...options, timeZone: "Asia/Kolkata" }).format(date) : "Date unavailable";
 }

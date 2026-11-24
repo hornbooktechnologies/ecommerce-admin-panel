@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmActionButton } from "@/components/use-unsaved-changes";
 
 import {useLocalization as useUiLocalization} from '@/localization/provider';
 import Link from "next/link";
@@ -478,9 +479,9 @@ function AppShellContent({ area, currentPath, eyebrow, title, description, actio
             <button aria-label={_uiText("Change password")} className="icon-button" onClick={() => setPasswordDialogOpen(true)} title={_uiText("Change password")} type="button">
               <KeyRound size={17} aria-hidden="true" />
             </button>
-            <button aria-label={_uiText("Sign out")} className="icon-button" onClick={handleLogout} type="button">
+            <ConfirmActionButton action="logout" aria-label={_uiText("Sign out")} className="icon-button" onClick={handleLogout} type="button">
               <LogOut size={17} aria-hidden="true" />
-            </button>
+            </ConfirmActionButton>
           </div>
         </header>
 

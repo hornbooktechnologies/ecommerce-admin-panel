@@ -1,5 +1,7 @@
 export const productSetupSteps = ["Basics", "Variants & price", "Images", "Stock", "Review"];
 
+export const includedVariants = rows => rows.filter(row => row.included !== false);
+
 export function productSetupProblems(form, variants, allowedTypes) {
   const errors = [], add = (step, field, message) => errors.push({ step, field, message });
   if (!allowedTypes.some(type => type.vertical === form.vertical)) add(0, "vertical", "Choose a product type enabled for this tenant.");

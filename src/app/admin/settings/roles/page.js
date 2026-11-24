@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmActionButton } from "@/components/use-unsaved-changes";
 
 import {useLocalization as useUiLocalization} from '@/localization/provider';
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -36,7 +37,7 @@ export default function RolesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [deleteArmed, setDeleteArmed] = useState(false);
+
 
   const load = useCallback(async (preferredId) => {
     if (!accessToken || !tenantId) return;
@@ -71,13 +72,13 @@ export default function RolesPage() {
   function selectRole(role) {
     setSelectedId(role.id);
     setEditor({ name: role.name, level: role.level, permissionKeys: [...role.permissions], isNew: false });
-    setDeleteArmed(false);
+
     setError("");
   }
 
   function createDraft() {
     setSelectedId("");
-    setDeleteArmed(false);
+
     setEditor({ name: "", level: "TENANT", permissionKeys: ["dashboard.read"], isNew: true });
   }
 
@@ -111,17 +112,13 @@ export default function RolesPage() {
   }
 
   async function removeRole() {
-    if (!deleteArmed) {
-      setDeleteArmed(true);
-      return;
-    }
     setSaving(true);
     setError("");
     try {
       await deleteTenantRoleRequest(selectedId, accessToken, tenantId);
       setSelectedId("");
       setEditor(null);
-      setDeleteArmed(false);
+
       await load();
     } catch (requestError) {
       setError(requestError.message || "The role could not be deleted.");
@@ -180,7 +177,7 @@ export default function RolesPage() {
               <footer className="role-editor-footer">
                 <span className="role-impact"><UsersRound size={16} aria-hidden="true" />{selectedRole ? `${selectedRole.assignedUsers} members currently use this role` : "No members assigned yet"}</span>
                 <div>
-                  {selectedRole && !selectedRole.isSystem ? <button className={deleteArmed ? "button button-danger" : "button button-secondary"} disabled={saving} onClick={removeRole} type="button"><Trash2 size={15} aria-hidden="true" />{deleteArmed ? "Confirm delete" : "Delete role"}</button> : null}
+                  {selectedRole && !selectedRole.isSystem ? <ConfirmActionButton key={selectedId} action="delete" item={selectedRole.name} className="button button-danger" disabled={saving} onClick={removeRole} type="button"><Trash2 size={15} aria-hidden="true" />Delete role</ConfirmActionButton> : null}
                   <button className="button button-primary" disabled={saving} type="submit"><Save size={15} aria-hidden="true" />{saving ? _uiText("Saving…") : editor.isNew ? "Create role" : _uiText("Save changes")}</button>
                 </div>
               </footer>

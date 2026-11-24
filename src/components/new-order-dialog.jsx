@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmActionButton } from "@/components/use-unsaved-changes";
 
 import {useLocalization as useUiLocalization} from '@/localization/provider';
 import { useEffect, useMemo, useState } from "react";
@@ -11,9 +12,6 @@ import { createOrderRequest, orderCreationOptionsRequest } from "@/lib/api-clien
 
 const money = new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
-});
-const slotTime = new Intl.DateTimeFormat("en-IN", {
-  weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"
 });
 const steps = ["Customer", "Products", "Review"];
 const states = [
@@ -32,7 +30,7 @@ const states = [
 const initialForm = {
   storeId: "", firstName: "", lastName: "", email: "", phone: "",
   line1: "", line2: "", landmark: "", city: "", stateCode: "", postalCode: "",
-  deliverySlotId: "", promotionId: "", couponCode: "", customerNotes: "", internalNotes: ""
+  promotionId: "", couponCode: "", customerNotes: "", internalNotes: ""
 };
 
 function quantityLabel(offer, quantity) {
@@ -94,16 +92,19 @@ export function NewOrderDialog({ accessToken, onClose, onCreated, tenantId }) {
   const selected = useMemo(() => items.map((item) => ({
     ...item, offer: options?.offers.find((offer) => offer.id === item.offerId)
   })).filter((item) => item.offer), [items, options]);
-  const validSlots = useMemo(() => (options?.deliverySlots || []).filter((slot) =>
-    slot.storeId === form.storeId && (!slot.postalCodes.length || !form.postalCode
-      || slot.postalCodes.includes(form.postalCode))), [form.postalCode, form.storeId, options]);
+  const matching = (options?.deliveryZones || []).filter(z=>z.storeId===form.storeId);
+  const exact = matching.filter(z=>z.postalCodes.includes(form.postalCode));
+  const eligible = exact.length ? exact : matching.filter(z=>!z.postalCodes.length);
+  const zone = /^[1-9]\d{5}$/.test(form.postalCode) && eligible.length===1 ? eligible[0] : null;
+  const handling = Math.max(0,...selected.map(i=>i.offer.handlingTimeHours || 0));
+  const estimate = zone && new Intl.DateTimeFormat('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}).format(new Date(Date.now()+(zone.deliveryDays+Math.ceil(handling/24))*86400000));
   const promotions = useMemo(() => (options?.promotions || []).filter((promotion) =>
     !promotion.storeId || promotion.storeId === form.storeId), [form.storeId, options]);
   const totals = useMemo(() => {
     const list = selected.reduce((sum, item) => sum + item.offer.listPrice * Number(item.quantity || 0), 0);
     const selling = selected.reduce((sum, item) => sum + item.offer.salePrice * Number(item.quantity || 0), 0);
     const tax = selected.reduce((sum, item) => sum + includedTax(item.offer, item.quantity), 0);
-    const shipping = validSlots.find((slot) => slot.id === form.deliverySlotId)?.deliveryFee || 0;
+    const shipping = zone && !selected.every(line => line.offer.freeDelivery) && !(zone.freeDeliveryThreshold != null && selling >= zone.freeDeliveryThreshold) ? zone.deliveryFee : 0;
     const promotion = promotions.find((item) => item.id === form.promotionId);
     let promotionDiscount = 0;
     if (promotion && selling >= promotion.minimumOrderAmount) {
@@ -114,14 +115,14 @@ export function NewOrderDialog({ accessToken, onClose, onCreated, tenantId }) {
     }
     return { list, discount: list - selling + promotionDiscount, baseDiscount: list - selling,
       promotionDiscount, tax, shipping, grand: selling + shipping - promotionDiscount };
-  }, [form.deliverySlotId, form.promotionId, promotions, selected, validSlots]);
+  }, [form.promotionId, promotions, selected, zone]);
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
   function changeStore(storeId) {
-    setForm((current) => ({ ...current, storeId, deliverySlotId: "", promotionId: "", couponCode: "" }));
+    setForm((current) => ({ ...current, storeId, promotionId: "", couponCode: "" }));
     setItems([]);
   }
 
@@ -184,7 +185,6 @@ export function NewOrderDialog({ accessToken, onClose, onCreated, tenantId }) {
           line1: form.line1, line2: form.line2, landmark: form.landmark, city: form.city,
           stateCode: form.stateCode, stateName: state?.[1] || form.stateCode, postalCode: form.postalCode
         },
-        deliverySlotId: form.deliverySlotId || null,
         promotionId: form.promotionId || null, couponCode: form.couponCode,
         items: items.map((item) => ({ ...item, quantity: Number(item.quantity) })),
         customerNotes: form.customerNotes, internalNotes: form.internalNotes
@@ -223,7 +223,7 @@ export function NewOrderDialog({ accessToken, onClose, onCreated, tenantId }) {
               <label className="form-field"><span>{_uiText("City")} <em>*</em></span><input maxLength={120} value={form.city} onChange={(event) => update("city", event.target.value)} /></label>
               <label className="form-field"><span>{_uiText("State")} <em>*</em></span><select value={form.stateCode} onChange={(event) => update("stateCode", event.target.value)}><option value="">{_uiText("Select state")}</option>{states.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
               <label className="form-field"><span>{_uiText("PIN code")} <em>*</em></span><input inputMode="numeric" maxLength={6} value={form.postalCode} onChange={(event) => update("postalCode", event.target.value.replace(/\D/g, ""))} /></label>
-              <label className="form-field"><span>{_uiText("Delivery slot")}</span><select value={form.deliverySlotId} onChange={(event) => update("deliverySlotId", event.target.value)}><option value="">No slot / arrange later</option>{validSlots.map((slot) => <option key={slot.id} value={slot.id}>{slot.zoneName} · {slotTime.format(new Date(slot.startsAt))} · {money.format(slot.deliveryFee)}</option>)}</select></label>
+              <div className="form-field" role="status"><span>Expected delivery</span><strong>{estimate || (/^[1-9]\d{5}$/.test(form.postalCode) ? 'Delivery unavailable for this PIN' : 'Enter a delivery PIN code')}</strong></div>
             </div></section>
           </div> : null}
 
@@ -235,12 +235,12 @@ export function NewOrderDialog({ accessToken, onClose, onCreated, tenantId }) {
                 : `${offer.gstRate}% GST included · HSN ${offer.hsnSacCode}`;
               return <article key={offer.id}><span className="manual-offer-icon"><PackageSearch size={18} aria-hidden="true" /></span><div><strong>{offer.productName}</strong><span>{offer.variantName || "Standard"} · {offer.sku}</span><small>{offer.merchantName} · {offer.availableQuantity} available</small><small className={unavailable ? "offer-tax-status is-missing" : "offer-tax-status"}>{taxStatus}</small></div><div><strong>{money.format(offer.salePrice)}</strong>{offer.listPrice > offer.salePrice ? <small>{money.format(offer.listPrice)}</small> : null}</div><button aria-label={unavailable ? `${offer.productName}: ${taxStatus}` : `${added ? "Added" : "Add"} ${offer.productName}`} className={added ? "offer-add is-added" : "offer-add"} disabled={added || unavailable} onClick={() => addOffer(offer)} type="button">{added ? <Check size={15} /> : <Plus size={15} />}{unavailable ? "Setup" : added ? "Added" : "Add"}</button></article>;
             })}{offers.length === 0 ? <div className="manual-empty"><PackageSearch size={24} aria-hidden="true" /><strong>No matching offers</strong><span>Try another search or store.</span></div> : null}</div></section>
-            <aside className="order-basket-pane"><div className="manual-pane-head"><div><p className="eyebrow">Current order</p><h3>{selected.length} product line{selected.length === 1 ? "" : "s"}</h3></div><strong>{money.format(totals.grand)}</strong></div><div className="manual-basket-list">{selected.map(({ offer, quantity, substitutionPreference }) => <article key={offer.id}><div><strong>{offer.productName}</strong><span>{offer.variantName || offer.sku}</span></div><button aria-label={`Remove ${offer.productName}`} className="basket-remove" onClick={() => removeItem(offer.id)} type="button"><Trash2 size={15} /></button><label><span>{_uiText("Quantity")} {offer.soldByWeight ? "(kg)" : ""}</span><div className="quantity-control"><button aria-label="Decrease quantity" onClick={() => updateItem(offer.id, { quantity: String(Math.max(offer.minimumOrderQuantity, Number(quantity) - offer.quantityStep)) })} type="button"><Minus size={14} /></button><input min={offer.minimumOrderQuantity} max={offer.maximumOrderQuantity || undefined} step={offer.quantityStep} type="number" value={quantity} onChange={(event) => updateItem(offer.id, { quantity: event.target.value })} /><button aria-label="Increase quantity" onClick={() => updateItem(offer.id, { quantity: String(Number(quantity || 0) + offer.quantityStep) })} type="button"><Plus size={14} /></button></div></label>{offer.vertical === "GROCERY" ? <label className="basket-substitution"><span>If unavailable</span><select value={substitutionPreference} onChange={(event) => updateItem(offer.id, { substitutionPreference: event.target.value })}><option value="CONTACT_ME">Contact customer</option><option value="ALLOW_SIMILAR">Allow similar</option><option value="NO_SUBSTITUTION">No substitution</option></select></label> : null}<footer><span>{quantityLabel(offer, quantity)}</span><strong>{money.format(offer.salePrice * Number(quantity || 0))}</strong></footer></article>)}{!selected.length ? <div className="manual-empty"><ShoppingBag size={24} aria-hidden="true" /><strong>Your order is empty</strong><span>Add products from the catalog.</span></div> : null}</div></aside>
+            <aside className="order-basket-pane"><div className="manual-pane-head"><div><p className="eyebrow">Current order</p><h3>{selected.length} product line{selected.length === 1 ? "" : "s"}</h3></div><strong>{money.format(totals.grand)}</strong></div><div className="manual-basket-list">{selected.map(({ offer, quantity, substitutionPreference }) => <article key={offer.id}><div><strong>{offer.productName}</strong><span>{offer.variantName || offer.sku}</span></div><ConfirmActionButton item={offer.productName} aria-label={`Remove ${offer.productName}`} className="basket-remove" onClick={() => removeItem(offer.id)} type="button"><Trash2 size={15} /></ConfirmActionButton><label><span>{_uiText("Quantity")} {offer.soldByWeight ? "(kg)" : ""}</span><div className="quantity-control"><button aria-label="Decrease quantity" onClick={() => updateItem(offer.id, { quantity: String(Math.max(offer.minimumOrderQuantity, Number(quantity) - offer.quantityStep)) })} type="button"><Minus size={14} /></button><input min={offer.minimumOrderQuantity} max={offer.maximumOrderQuantity || undefined} step={offer.quantityStep} type="number" value={quantity} onChange={(event) => updateItem(offer.id, { quantity: event.target.value })} /><button aria-label="Increase quantity" onClick={() => updateItem(offer.id, { quantity: String(Number(quantity || 0) + offer.quantityStep) })} type="button"><Plus size={14} /></button></div></label>{offer.vertical === "GROCERY" ? <label className="basket-substitution"><span>If unavailable</span><select value={substitutionPreference} onChange={(event) => updateItem(offer.id, { substitutionPreference: event.target.value })}><option value="CONTACT_ME">Contact customer</option><option value="ALLOW_SIMILAR">Allow similar</option><option value="NO_SUBSTITUTION">No substitution</option></select></label> : null}<footer><span>{quantityLabel(offer, quantity)}</span><strong>{money.format(offer.salePrice * Number(quantity || 0))}</strong></footer></article>)}{!selected.length ? <div className="manual-empty"><ShoppingBag size={24} aria-hidden="true" /><strong>Your order is empty</strong><span>Add products from the catalog.</span></div> : null}</div></aside>
           </div> : null}
 
           {step === 2 ? <div className="manual-review-grid">
             <section className="manual-review-main"><div className="manual-pane-head"><div><p className="eyebrow">Final check</p><h3>{_uiText("Review order")}</h3></div><span>{selected.length} lines</span></div><div className="review-line-list">{selected.map(({ offer, quantity }) => <article key={offer.id}><span className="manual-offer-icon"><PackageSearch size={17} aria-hidden="true" /></span><div><strong>{offer.productName}</strong><span>{offer.variantName || offer.sku} · {offer.merchantName}</span></div><span>{quantityLabel(offer, quantity)}</span><strong>{money.format(offer.salePrice * Number(quantity))}</strong></article>)}</div><label className="form-field"><span>Customer notes</span><textarea maxLength={1000} placeholder="Visible to the fulfilment team" rows={3} value={form.customerNotes} onChange={(event) => update("customerNotes", event.target.value)} /></label><label className="form-field"><span>Internal notes</span><textarea maxLength={1000} placeholder="Private operational context" rows={3} value={form.internalNotes} onChange={(event) => update("internalNotes", event.target.value)} /></label></section>
-            <aside className="manual-review-side"><section><small>{_uiText("Customer")}</small><strong>{form.firstName} {form.lastName}</strong><p>{form.email || form.phone}<br />{form.line1}, {form.city}, {states.find(([code]) => code === form.stateCode)?.[1]} {form.postalCode}</p></section><section className="manual-promotion-select"><div><TicketPercent size={17} aria-hidden="true" /><span><small>Offer</small><strong>Apply promotion</strong></span></div><label className="form-field"><span>Available offer</span><select value={form.promotionId} onChange={(event) => { update("promotionId", event.target.value); update("couponCode", ""); }}><option value="">No additional offer</option>{promotions.map((promotion) => <option disabled={promotion.couponRequired && !promotion.activeCouponCount} key={promotion.id} value={promotion.id}>{promotion.name}{promotion.minimumOrderAmount ? ` · Min. ${money.format(promotion.minimumOrderAmount)}` : ""}</option>)}</select></label>{promotions.find((promotion) => promotion.id === form.promotionId)?.couponRequired ? <label className="form-field"><span>{_uiText("Coupon code")} <em>*</em></span><input maxLength={80} placeholder="Enter active code" value={form.couponCode} onChange={(event) => update("couponCode", event.target.value.toUpperCase())} /></label> : null}{form.promotionId && !totals.promotionDiscount ? <small className="promotion-order-hint">The offer threshold is not met or delivery has no charge.</small> : null}</section><section className="review-totals"><span><small>List subtotal</small><strong>{money.format(totals.list)}</strong></span><span><small>Product discount</small><strong>−{money.format(totals.baseDiscount)}</strong></span>{totals.promotionDiscount ? <span className="review-promotion-discount"><small>Offer discount</small><strong>−{money.format(totals.promotionDiscount)}</strong></span> : null}<span className="review-tax"><small>Included GST</small><strong>{money.format(totals.tax)}</strong></span><span><small>{_uiText("Delivery")}</small><strong>{totals.shipping ? money.format(totals.shipping) : "Free / later"}</strong></span><span className="review-grand"><small>{_uiText("Order total")}</small><strong>{money.format(totals.grand)}</strong></span></section><p className="review-note"><Check size={15} aria-hidden="true" />GST is included in product prices. The API revalidates tax, promotion eligibility, coupon limits, and final totals before placing the order.</p></aside>
+            <aside className="manual-review-side"><section><small>{_uiText("Customer")}</small><strong>{form.firstName} {form.lastName}</strong><p>{form.email || form.phone}<br />{form.line1}, {form.city}, {states.find(([code]) => code === form.stateCode)?.[1]} {form.postalCode}</p></section>{estimate && <p>Expected delivery by {estimate}</p>}<section className="manual-promotion-select"><div><TicketPercent size={17} aria-hidden="true" /><span><small>Offer</small><strong>Apply promotion</strong></span></div><label className="form-field"><span>Available offer</span><select value={form.promotionId} onChange={(event) => { update("promotionId", event.target.value); update("couponCode", ""); }}><option value="">No additional offer</option>{promotions.map((promotion) => <option disabled={promotion.couponRequired && !promotion.activeCouponCount} key={promotion.id} value={promotion.id}>{promotion.name}{promotion.minimumOrderAmount ? ` · Min. ${money.format(promotion.minimumOrderAmount)}` : ""}</option>)}</select></label>{promotions.find((promotion) => promotion.id === form.promotionId)?.couponRequired ? <label className="form-field"><span>{_uiText("Coupon code")} <em>*</em></span><input maxLength={80} placeholder="Enter active code" value={form.couponCode} onChange={(event) => update("couponCode", event.target.value.toUpperCase())} /></label> : null}{form.promotionId && !totals.promotionDiscount ? <small className="promotion-order-hint">The offer threshold is not met or delivery has no charge.</small> : null}</section><section className="review-totals"><span><small>List subtotal</small><strong>{money.format(totals.list)}</strong></span><span><small>Product discount</small><strong>−{money.format(totals.baseDiscount)}</strong></span>{totals.promotionDiscount ? <span className="review-promotion-discount"><small>Offer discount</small><strong>−{money.format(totals.promotionDiscount)}</strong></span> : null}<span className="review-tax"><small>Included GST</small><strong>{money.format(totals.tax)}</strong></span><span><small>{_uiText("Delivery")}</small><strong>{totals.shipping ? money.format(totals.shipping) : "Free / later"}</strong></span><span className="review-grand"><small>{_uiText("Order total")}</small><strong>{money.format(totals.grand)}</strong></span></section><p className="review-note"><Check size={15} aria-hidden="true" />GST is included in product prices. The API revalidates tax, promotion eligibility, coupon limits, and final totals before placing the order.</p></aside>
           </div> : null}
           {error ? <div className="inline-state inline-state-error manual-order-error" role="alert">{error}</div> : null}
         </>}

@@ -2,6 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { dashboardWork, dashboardCount, dashboardDate, dashboardAge, dashboardCanOpen } from "../src/lib/dashboard-work.js";
 
+test("snapshot and activity times show India time across midnight", () => {
+  const options = {hour:"2-digit",minute:"2-digit",hourCycle:"h23"};
+  assert.equal(dashboardDate("2026-11-23T10:10:00Z", options), "15:40");
+  assert.equal(dashboardDate("2026-11-23T18:30:00Z", options), "00:00");
+  assert.equal(dashboardDate("2026-11-23T18:30:00Z", {day:"numeric"}), "24");
+});
+
 const tenantId = "tenant-a";
 const permissions = ["order.read", "inventory.stock.read", "return.read", "vendor.read"];
 const paths = ["/admin/orders", "/admin/inventory", "/admin/returns", "/admin/vendors"];

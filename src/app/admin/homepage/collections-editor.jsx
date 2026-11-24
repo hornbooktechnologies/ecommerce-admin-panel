@@ -1,4 +1,5 @@
 'use client';
+import { ConfirmActionButton } from "@/components/use-unsaved-changes";
 import {useLocalization as useUiLocalization} from '@/localization/provider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
@@ -568,13 +569,13 @@ function StoreCollections({
                 />
               </label>
               {draft.imageUrl && (
-                <button
+                <ConfirmActionButton itemLabel="Banner"
                   type="button"
                   className="button button-danger"
                   onClick={() => set('imageUrl', '')}
                 >
                   Remove banner
-                </button>
+                </ConfirmActionButton>
               )}
             </div>
             {draft.imageUrl && (
@@ -670,7 +671,7 @@ function StoreCollections({
                         >
                           <ArrowDown size={16} />
                         </button>
-                        <button
+                        <ConfirmActionButton item={product}
                           type="button"
                           aria-label={`Remove collection product ${index + 1}`}
                           onClick={() =>
@@ -683,7 +684,7 @@ function StoreCollections({
                           }
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </ConfirmActionButton>
                       </div>
                     </li>
                   ))}

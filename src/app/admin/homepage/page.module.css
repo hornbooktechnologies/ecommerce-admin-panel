@@ -1,4 +1,10 @@
 .workspace { display: grid; gap: 24px; min-width: 0; }
+.preview[data-sale] { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr; overflow: hidden; background: #202326; }
+.preview[data-sale] > img { z-index: -2; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.preview[data-sale]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#12151aee,#12151add 50%,transparent); }
+.preview[data-sale] > div:first-child { max-width: 65%; }
+.preview[data-sale] :is(h3,small,p) { color: white; }
+@media(max-width:700px){.preview[data-sale] > div:first-child { max-width: 100%; }}
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .tabs button { min-height: 44px; padding: 10px 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--theme-radius-scale, 1)); background: var(--surface); color: var(--ink); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }

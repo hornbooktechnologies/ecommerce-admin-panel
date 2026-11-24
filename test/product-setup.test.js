@@ -1,10 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { productSetupProblems, productSetupSteps } from "../src/lib/product-setup.js";
+import { includedVariants, productSetupProblems, productSetupSteps } from "../src/lib/product-setup.js";
 
 const form = { productCode: "COTTON-01", name: "Cotton trouser", vertical: "CLOTHING", countryOfOrigin: "IN", customFields: [] };
 const row = { key: "blue:m", name: "Blue / M", sku: "COTTON-BLUE-M", listPrice: "1500", salePrice: "1200", costPrice: "" };
 const allowed = [{ vertical: "CLOTHING" }];
+test("sparse matrix keeps only sold SKUs and excludes their omitted siblings from validation", () => {
+  const omitted = {...row,key:"black:m",included:false,sku:"",salePrice:""};
+  const rows=[row,omitted];
+  assert.deepEqual(includedVariants(rows),[row]);
+  assert.deepEqual(productSetupProblems(form,includedVariants(rows),allowed),[]);
+  assert.ok(productSetupProblems(form,includedVariants([omitted]),allowed).some(p=>p.field==="variants"));
+  assert.equal(includedVariants([{...omitted,included:true}])[0].key,"black:m");
+});
 test("five guided steps keep valid drafts and optional imagery/stock separate", () => {
   assert.equal(productSetupSteps.length, 5);
   assert.deepEqual(productSetupProblems(form, [row], allowed), []);

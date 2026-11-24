@@ -90,7 +90,7 @@ function ContentEditor({ tenantId, store, pageKey, accessToken, canManage, canPu
           <label><span>Page title (required)</span><input value={draft.title} maxLength={120} required readOnly={!canManage} disabled={Boolean(busy)} onChange={(event) => set("title", event.target.value)} /></label>
           <label><span>Short introduction</span><textarea value={draft.summary} maxLength={500} rows={3} readOnly={!canManage} disabled={Boolean(busy)} onChange={(event) => set("summary", event.target.value)} /></label>
           <label><span>Page content</span><textarea className={styles.bodyInput} value={draft.body} maxLength={30000} rows={14} readOnly={!canManage} disabled={Boolean(busy)} onChange={(event) => set("body", event.target.value)} aria-describedby="page-content-help" /></label>
-          <p className={styles.helper} id="page-content-help">Plain text only. Use blank lines between paragraphs. HTML is displayed as text. {draft.body.length.toLocaleString("en-IN")} / 30,000 characters.</p>
+          <p className={styles.helper} id="page-content-help">{pageKey.startsWith("FAQ_") ? "Enter each question on one line, followed by its answer on the next line. Leave one blank line between questions." : "Plain text only. Use blank lines between paragraphs."} HTML is displayed as text. {draft.body.length.toLocaleString("en-IN")} / 30,000 characters.</p>
           <div className={styles.actions}><button className="button button-secondary" type="button" disabled={Boolean(busy) || !draft.title.trim()} onClick={() => run("preview")}><Eye size={16} aria-hidden="true" />{busy === "preview" ? "Preparing preview…" : "Preview draft"}</button>
             {canManage ? <button className="button button-primary" type="submit" disabled={Boolean(busy) || !draft.title.trim() || (!dirty && data.revision > 0)}><Save size={16} aria-hidden="true" />{busy === "save" ? _uiText("Saving…") : "Save draft"}</button> : null}</div>
         </form>
@@ -134,7 +134,7 @@ function PagesWorkspace({ tenantId, accessToken, canManage, canPublish }) {
   }, [tenantId, query, retry]);
   function choose(next) { if (next.store?.id === selection.store?.id && next.pageKey === selection.pageKey) return; if (dirty) setPending(next); else { setSelection(next); setDirty(false); } }
   return <div className={styles.workspace}>
-    <p className={styles.notice}><ShieldCheck size={21} aria-hidden="true" /><span>Information and policy pages start empty. Save drafts privately and publish only approved content. Each store has its own six pages.</span></p>
+    <p className={styles.notice}><ShieldCheck size={21} aria-hidden="true" /><span>Information and policy pages start empty. Save drafts privately and publish only approved content. Each store has its own policy pages and Help FAQs in English, Hindi and Gujarati.</span></p>
     <section className={styles.panel} aria-label="Choose store and page"><div className={styles.selectors}>
       <label><span>Find a store</span><input type="search" value={query} disabled={busy} maxLength={190} onChange={(event) => setQuery(event.target.value)} placeholder="Search store name or code" /></label>
       <label><span>{_uiText("Store")}</span><select value={selection.store?.id || ""} disabled={busy || searching} onChange={(event) => { const store = options?.items.find((item) => item.id === event.target.value); if (store) choose({ ...selection, store }); }}>

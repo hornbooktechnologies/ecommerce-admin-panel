@@ -1,4 +1,7 @@
 .dialog { position: fixed; inset: 0; margin: auto; width: min(460px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line-strong); border-radius: calc(16px * var(--theme-radius-scale, 1)); background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px #0005; overflow-y: auto; overscroll-behavior: contain; }
+.dialog[data-action-confirmation] .icon { background: var(--accent-soft); color: var(--accent); }
+.dialog[data-action-confirmation]:has(.actions :global(.button-danger)) .icon { background: var(--danger-soft); color: var(--danger); }
+:global(html):has(.dialog[open]), :global(body):has(.dialog[open]) { overflow: hidden; }
 .dialog[open] { animation: appear 180ms var(--ease-emphasized) both; }
 .dialog::backdrop { background: #0008; backdrop-filter: blur(3px); animation: fade 180ms ease both; }
 .dialog[data-closing] { animation: disappear 150ms var(--ease-exit) both; pointer-events: none; }

@@ -27,6 +27,10 @@ export function platformDashboardRequest(context) {
   return request("/api/platform/v1/dashboard", context);
 }
 
+export function platformAuditRequest(filters, context) {
+  return request(`/api/platform/v1/audit-log?${new URLSearchParams(filters)}`, context);
+}
+
 export function homepageSectionScopesRequest(storeId,query,context){return request(`/api/admin/v1/stores/${storeId}/homepage-sections/scopes?${query}`,context);}
 export function reminderMonitorRequest(filters,context){return request(`/api/admin/v1/shopping-alerts/reminders?${new URLSearchParams(filters)}`,context);}
 export function homepageSectionsRequest(storeId, accessToken, tenantId) {
@@ -410,6 +414,11 @@ export function createCatalogProductRequest(input, accessToken, tenantId) {
   return request("/api/admin/v1/catalog/products", { method: "POST", body: input, accessToken, tenantId });
 }
 
+export function getProductReadiness(productId, storeId, accessToken, tenantId, signal) {
+  const query = storeId ? "?" + new URLSearchParams({storeId}) : "";
+  return request(`/api/admin/v1/catalog/products/${productId}/readiness${query}`, {accessToken,tenantId,signal});
+}
+
 export function getCatalogProductVariantsRequest(productId, accessToken, tenantId) {
   return request(`/api/admin/v1/catalog/products/${productId}/variants`, { accessToken, tenantId });
 }
@@ -707,6 +716,9 @@ export function paymentSettingsRequest(storeId, accessToken, tenantId) {
 export function savePaymentSettingsRequest(storeId, body, accessToken, tenantId) {
   return request(`/api/admin/v1/stores/${storeId}/payments`, { method: "PUT", body, accessToken, tenantId });
 }
+
+export const getProductDeliveryPolicy = (accessToken, tenantId) => request("/api/admin/v1/product-delivery-policy",{accessToken,tenantId});
+export const saveProductDeliveryPolicy = (aboveInr, accessToken, tenantId) => request("/api/admin/v1/product-delivery-policy",{method:"PUT",body:{aboveInr},accessToken,tenantId});
 
 export function createStoreRequest(input, accessToken, tenantId) {
   return request("/api/admin/v1/stores", { method: "POST", body: input, accessToken, tenantId });

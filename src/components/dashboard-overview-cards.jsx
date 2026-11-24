@@ -10,7 +10,7 @@ import styles from "./dashboard-overview-cards.module.css";
 
 const count = value => value === null ? "Unavailable" : value.toLocaleString("en-IN");
 const cardDefinitions = [
-  { key: "ordersToday", label: "Orders today", hint: "Orders created today · UTC", href: "/admin/orders", permission: "order.read", action: "Open orders", icon: ShoppingBag, tone: "teal", scope: "Today" },
+  { key: "ordersToday", label: "Orders today", hint: "Orders created today · IST", href: "/admin/orders", permission: "order.read", action: "Open orders", icon: ShoppingBag, tone: "teal", scope: "Today" },
   { key: "awaitingFulfillment", label: "Awaiting fulfilment", hint: "Unfulfilled or partly fulfilled orders", href: "/admin/orders", permission: "order.read", action: "Manage orders", icon: PackageCheck, tone: "green", scope: "Open work" },
   { key: "lowStock", label: "Low-stock alerts", hint: "Balances at or below their reorder level", href: "/admin/inventory", permission: "inventory.stock.read", action: "Check inventory", icon: Boxes, tone: "warm", scope: "Inventory" },
   { key: "pendingReturns", label: "Return requests", hint: "Requests waiting for your review", href: "/admin/returns", permission: "return.read", action: "Review returns", icon: ClipboardCheck, tone: "plum", scope: "Open work" }
@@ -102,7 +102,7 @@ export function DashboardActivity({ events }) {
  const {t: _uiText}=useUiLocalization();
 
   return <section className={styles.panel} data-panel="activity" aria-labelledby="activity-title">
-    <header className={styles.panelHeading}><div><span className={styles.overline}>AUDIT TRAIL</span><h2 id="activity-title">{_uiText("Recent activity")}</h2><p>Latest recorded changes · times in UTC.</p></div><History size={21} aria-hidden="true" className={styles.headingIcon} /></header>
+    <header className={styles.panelHeading}><div><span className={styles.overline}>AUDIT TRAIL</span><h2 id="activity-title">{_uiText("Recent activity")}</h2><p>Latest recorded changes · times in IST.</p></div><History size={21} aria-hidden="true" className={styles.headingIcon} /></header>
     {events.length ? <ol className={styles.activity}>{events.map((event, index) => <li key={`${event.id || "event"}:${index}`}><span className={styles.activityDot} aria-hidden="true" /><div><strong>{event.title}</strong><p>{event.detail}</p></div><span className={styles.activityTime}><Clock3 size={13} aria-hidden="true" />{event.time}</span></li>)}</ol> : <div className={styles.empty}><History size={26} aria-hidden="true" /><strong>No recent activity</strong><p>Recorded changes will appear here as your team works.</p></div>}
     <p className={styles.footnote}>Activity records are separate from pending tasks above.</p>
   </section>;
@@ -139,7 +139,7 @@ export function DashboardSalesChart({ data }) {
   const area = points.length ? `${line} L${points.at(-1).x},${bottom} L${points[0].x},${bottom} Z` : "";
   const day = value => dashboardDate(value, { day: "numeric", month: "short" });
   return <section className={styles.panel} data-panel="order-value" aria-labelledby="sales-chart-title">
-    <header className={styles.panelHeading}><div><h3 id="sales-chart-title">Order value</h3><p>Last seven days · UTC</p></div><span className={styles.chartTotal}><small>Seven-day total</small><strong>{unavailable ? _uiText("Unavailable") : currency.format(rows.reduce((sum, row) => sum + row.revenue, 0))}</strong></span></header>
+    <header className={styles.panelHeading}><div><h3 id="sales-chart-title">Order value</h3><p>Last seven days · IST</p></div><span className={styles.chartTotal}><small>Seven-day total</small><strong>{unavailable ? _uiText("Unavailable") : currency.format(rows.reduce((sum, row) => sum + row.revenue, 0))}</strong></span></header>
     {active ? <>
       <div className={styles.readout}><strong>{currency.format(active.revenue)}</strong><span>{day(active.date)} · {count(dashboardCount(active.orders))} {_uiText("orders")}</span></div>
       <div className={styles.plot}>
@@ -156,7 +156,7 @@ export function DashboardSalesChart({ data }) {
         </svg>
       </div>
       <div className={styles.axis} data-dense={rows.length > 4 || undefined} style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }} aria-hidden="true">{rows.map((row,index) => <span key={`${row.date}:${index}`}>{day(row.date)}</span>)}</div>
-      <table className="sr-only"><caption id="sales-data-caption">Daily order value and orders, reported in UTC</caption><thead><tr><th>{_uiText("Date")}</th><th>Order value</th><th>{_uiText("Orders")}</th></tr></thead><tbody>{rows.map((row,index) => <tr key={`${row.date}:${index}`}><td>{day(row.date)}</td><td>{fullCurrency.format(row.revenue)}</td><td>{count(dashboardCount(row.orders))}</td></tr>)}</tbody></table>
+      <table className="sr-only"><caption id="sales-data-caption">Daily order value and orders, reported in IST</caption><thead><tr><th>{_uiText("Date")}</th><th>Order value</th><th>{_uiText("Orders")}</th></tr></thead><tbody>{rows.map((row,index) => <tr key={`${row.date}:${index}`}><td>{day(row.date)}</td><td>{fullCurrency.format(row.revenue)}</td><td>{count(dashboardCount(row.orders))}</td></tr>)}</tbody></table>
     </> : <div className={styles.empty}><ChartNoAxesCombined size={28} aria-hidden="true" /><strong>{unavailable ? "Order values are unavailable" : "No order trend yet"}</strong><p>{unavailable ? "Refresh the dashboard to try again." : "Daily values will appear here as orders are created."}</p></div>}
     <p className={styles.footnote}>Order value excludes drafts and cancelled orders. It is not collected payments.</p>
   </section>;

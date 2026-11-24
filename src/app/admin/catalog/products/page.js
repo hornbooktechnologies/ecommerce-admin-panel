@@ -29,9 +29,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useUnsavedChanges } from "@/components/use-unsaved-changes";
+import { ConfirmActionButton, useUnsavedChanges } from "@/components/use-unsaved-changes";
+import { ProductChoiceGuide, ProductReadiness } from "@/components/product-selling-guide";
 import { ProductSetupFields } from "@/components/product-setup-fields";
-import { productSetupSteps, productSetupProblems } from "@/lib/product-setup";
+import { includedVariants, productSetupSteps, productSetupProblems } from "@/lib/product-setup";
+import choiceStyles from "@/components/product-selling-guide.module.css";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { CatalogTabs } from "@/components/catalog-tabs";
@@ -119,6 +121,7 @@ const blankForm = {
   shortDescription: "",
   customFields: [],
   hsnSacCode: "",
+  freeDelivery: false,
   countryOfOrigin: "IN",
   manufacturerName: "",
   ingredients: "",
@@ -278,14 +281,14 @@ function PendingImage({ disabled, file, index, productName, onRemove }) {
       <figcaption>
         {index === 0 ? _uiText("Primary") : `Gallery ${index}`} · Ready to upload
       </figcaption>
-      <button
+      <ConfirmActionButton item={file.name}
         aria-label={`Remove selected image ${index + 1}`}
         disabled={disabled}
         onClick={onRemove}
         type="button"
       >
         <Trash2 aria-hidden="true" size={14} />
-      </button>
+      </ConfirmActionButton>
     </figure>
   );
 }
@@ -416,7 +419,7 @@ function ProductImagePicker({
               <figcaption>
                 {index === 0 ? _uiText("Primary") : `Gallery ${index}`}
               </figcaption>
-              <button
+              <ConfirmActionButton itemLabel="Image {number}" number={index + 1}
                 aria-label={`Remove image ${index + 1}`}
                 disabled={disabled}
                 onClick={() =>
@@ -425,7 +428,7 @@ function ProductImagePicker({
                 type="button"
               >
                 <Trash2 aria-hidden="true" size={14} />
-              </button>
+              </ConfirmActionButton>
             </figure>
           ))}
           {files.map((file, fileIndex) => (
@@ -488,11 +491,11 @@ function CustomFieldsEditor({ fields, onChange, errors = [] }) {
   return (
     <ProductSetupFields prefix="setup-custom" errors={errors}>
       <fieldset className="catalog-fieldset custom-fields-section">
-        <legend>Additional specifications</legend>
+        <legend>{_uiText("Extra product details (optional)")}</legend>
         <div className="custom-fields-head">
           <div>
             <strong>Need another product field?</strong>
-            <p>Add specifications that are not covered by the standard form.</p>
+            <p>{_uiText("Use a custom field for a one-off detail. For a shared field like Fabric, save the product and open Specifications. Neither creates a SKU.")}</p>
           </div>
           <button
             className="button button-secondary"
@@ -576,14 +579,14 @@ function CustomFieldsEditor({ fields, onChange, errors = [] }) {
                     />
                   )}
                 </label>
-                <button
+                <ConfirmActionButton item={field.label} itemLabel="Custom field {number}" number={index + 1}
                   aria-label={`Remove ${field.label || `custom field ${index + 1}`}`}
                   className="custom-field-remove"
                   onClick={() => removeField(field.clientId)}
                   type="button"
                 >
                   <Trash2 aria-hidden="true" size={15} />
-                </button>
+                </ConfirmActionButton>
               </div>
             ))}
           </div>
@@ -625,7 +628,8 @@ function ProductDialog({ lookups, onClose, onCreated }) {
   });
   const [selectedColors, setSelectedColors] = useState([]);
   const [selectedSizes, setSelectedSizes] = useState([]);
-  const [variants, setVariants] = useState([makeVariant(null, null, "")]);
+  const [matrixRows, setVariants] = useState([makeVariant(null, null, "")]);
+  const variants = includedVariants(matrixRows);
   const [bulkPrice, setBulkPrice] = useState({
     listPrice: "",
     salePrice: "",
@@ -646,7 +650,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
   const [initialSnapshot] = useState(() =>
     JSON.stringify({
       form,
-      variants,
+      matrixRows,
       selectedColors,
       selectedSizes,
       bulkPrice,
@@ -657,7 +661,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
     : imageFiles.length > 0 ||
       JSON.stringify({
         form,
-        variants,
+        matrixRows,
         selectedColors,
         selectedSizes,
         bulkPrice,
@@ -895,7 +899,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
       return;
     }
     setVariants((current) =>
-      current.map((variant) => ({ ...variant, ...bulkPrice })),
+      current.map((variant) => variant.included === false ? variant : ({ ...variant, ...bulkPrice })),
     );
     setError("");
   }
@@ -936,6 +940,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
             imageUrls: [],
             shortDescription: form.shortDescription,
             hsnSacCode: form.hsnSacCode,
+            freeDelivery: form.freeDelivery,
             countryOfOrigin: form.countryOfOrigin,
             manufacturerName: form.manufacturerName,
             customFields: customFieldsPayload(form.customFields),
@@ -1143,6 +1148,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                   category. Standard is right for an individual product; bundles
                   contain other products.
                 </p>
+                <ProductChoiceGuide />
                 {allowedProductTypes.length === 1 ? (
                   <div
                     className="vertical-picker vertical-picker-single"
@@ -1324,7 +1330,11 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                           />
                         </label>
                         <label className="form-field">
-                          <span>Country of origin</span>
+                          <span>Delivery</span>
+                      <span><input type="checkbox" checked={Boolean(form.freeDelivery)} onChange={e => update("freeDelivery", e.target.checked)} /> Free delivery for this product at all supported PIN codes</span>
+                    </label>
+                    <label className="form-field">
+                      <span>Country of origin</span>
                           <input
                             maxLength={2}
                             required
@@ -1399,10 +1409,9 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                         <Grid3X3 size={17} aria-hidden="true" />
                       </span>
                       <div>
-                        <strong>Build every sellable combination</strong>
+                        <strong>{_uiText("Which versions can a customer buy?")}</strong>
                         <p>
-                          Select colors and sizes. Each combination gets an
-                          independent SKU and price in Indian rupees.
+                          {_uiText("Select colours and sizes, then uncheck any combination you do not sell. Leave both empty for a standard SKU.")}
                         </p>
                       </div>
                       <b>
@@ -1426,6 +1435,8 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                         onToggle={toggleSize}
                       />
                     </div>
+                    <p className="field-hint" aria-live="polite">{_uiText("SKUs to create: {count} of {total}", {count:variants.length, total:matrixRows.length})}</p>
+                    <p className="field-hint">{_uiText("Example: Blue / M is a variant. Fabric: Cotton is a specification shared by all sizes.")}</p>
                     <div className="variant-common-fields form-grid form-grid-four">
                       <label className="form-field">
                         <span>
@@ -1552,7 +1563,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                         onClick={applyBulkPrice}
                         type="button"
                       >
-                        Apply to all
+                        {_uiText("Apply to included SKUs")}
                       </button>
                     </div>
                     <div className="variant-matrix-wrap">
@@ -1568,7 +1579,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                           </tr>
                         </thead>
                         <tbody>
-                          {variants.map((variant) => (
+                          {matrixRows.map((variant) => (
                             <tr key={variant.key}>
                               <td>
                                 <span className="variant-combination">
@@ -1592,7 +1603,14 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                                     </small>
                                   </span>
                                 </span>
+                                <label className={choiceStyles.includeChoice}>
+                                  <input type="checkbox" data-field="variants" checked={variant.included !== false}
+                                    aria-label={_uiText("Include {variant}", {variant:variant.name})}
+                                    onChange={event=>{updateVariant(variant.key,"included",event.target.checked);setIssues([]);}} />
+                                  {_uiText("Include")}
+                                </label>
                               </td>
+                              {variant.included === false ? <td colSpan={5}>{_uiText("Not sold · no SKU will be created")}</td> : <>
                               <td>
                                 <input
                                   aria-label={`${variant.name} SKU`}
@@ -1679,6 +1697,7 @@ function ProductDialog({ lookups, onClose, onCreated }) {
                                   }
                                 />
                               </td>
+                              </>}
                             </tr>
                           ))}
                         </tbody>
@@ -2250,6 +2269,7 @@ function EditProductDialog({ product, lookups, onClose, onSaved }) {
           imageUrls: form.imageUrls,
           shortDescription: form.shortDescription,
           hsnSacCode: form.hsnSacCode,
+          freeDelivery: form.freeDelivery,
           countryOfOrigin: form.countryOfOrigin,
           manufacturerName: form.manufacturerName,
           customFields: customFieldsPayload(form.customFields),
@@ -2366,6 +2386,7 @@ function EditProductDialog({ product, lookups, onClose, onSaved }) {
               ) : null}
               <fieldset className="catalog-fieldset">
                 <legend>Product information</legend>
+                <ProductChoiceGuide />
                 <div className="form-grid">
                   <label className="form-field catalog-span-2">
                     <span>
@@ -2438,7 +2459,11 @@ function EditProductDialog({ product, lookups, onClose, onSaved }) {
                     />
                   </label>
                   <label className="form-field">
-                    <span>Country of origin</span>
+                    <span>Delivery</span>
+                      <span><input type="checkbox" checked={Boolean(form.freeDelivery)} onChange={e => update("freeDelivery", e.target.checked)} /> Free delivery for this product at all supported PIN codes</span>
+                    </label>
+                    <label className="form-field">
+                      <span>Country of origin</span>
                     <input
                       maxLength={2}
                       required
@@ -3153,6 +3178,7 @@ function ProductRow({
   onLifecycle,
   onSizeGuide,
   onSpecifications,
+  onReadiness,
 }) {
  const {t: _uiText}=useUiLocalization();
 
@@ -3217,6 +3243,7 @@ function ProductRow({
         <strong className="stock-number">
           {product.availableQuantity.toLocaleString("en-IN")}
         </strong>
+        <button type="button" className="row-action" data-action="view" onClick={()=>onReadiness(product)}>{_uiText("Ready to sell?")}</button>
       </td>
       <td data-label="Status">
         <span className="product-stage">
@@ -3373,6 +3400,7 @@ export default function ProductsPage() {
   const [pricingProduct, setPricingProduct] = useState(null);
   const [sizeGuideProduct, setSizeGuideProduct] = useState(null);
   const [specificationProduct, setSpecificationProduct] = useState(null);
+  const [readiness, setReadiness] = useState(null);
   const [lifecycle, setLifecycle] = useState(null);
   const canCreate = canUser(user, "admin", "catalog.product.create", tenantId);
   const canUpdate = canUser(user, "admin", "catalog.product.update", tenantId);
@@ -3627,6 +3655,7 @@ export default function ProductsPage() {
                       onPrices={setPricingProduct}
                       onSizeGuide={setSizeGuideProduct}
                       onSpecifications={setSpecificationProduct}
+                      onReadiness={item=>setReadiness({tenantId,product:item})}
                       product={product}
                     />
                   ))}
@@ -3673,6 +3702,10 @@ export default function ProductsPage() {
           }}
         />
       ) : null}
+      {readiness && readiness.tenantId === tenantId ? <ProductReadiness key={tenantId+readiness.product.id}
+        product={readiness.product} tenantId={tenantId} accessToken={accessToken} user={user}
+        onClose={()=>setReadiness(null)} onPrices={()=>{setPricingProduct(readiness.product);setReadiness(null);}}
+        onLifecycle={action=>{setLifecycle({product:readiness.product,action});setReadiness(null);}} /> : null}
       {pricingProduct ? (
         <PriceDialog
           key={`${tenantId}:${pricingProduct.id}`}
