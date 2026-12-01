@@ -5,6 +5,7 @@ import { ListingExcelExport } from "@/components/listing-excel-export";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
+  Copy,
   BadgeIndianRupee,
   Boxes,
   CheckCircle2,
@@ -37,6 +38,7 @@ import choiceStyles from "@/components/product-selling-guide.module.css";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { CatalogTabs } from "@/components/catalog-tabs";
+import {ProductDuplicateDialog} from "@/components/product-duplicate-dialog";
 import { ProductSizeGuideDialog } from "@/components/product-size-guide-dialog";
 import { ProductSpecificationsDialog } from "@/components/product-specifications-dialog";
 import { GlobalLoader } from "@/components/global-loader";
@@ -3171,6 +3173,7 @@ function PriceDialog({ product, onClose, onSaved }) {
 
 function ProductRow({
   product,
+  onDuplicate,
   canApprove,
   canUpdate,
   onEdit,
@@ -3256,8 +3259,9 @@ function ProductRow({
         </span>
       </td>
       <td data-label="Actions">
-        {canUpdate || canApprove ? (
+        {canUpdate || canApprove || onDuplicate ? (
           <div className="product-row-actions">
+            {onDuplicate && <button type="button" className="row-action" data-action="edit" onClick={()=>onDuplicate(product)}><Copy size={14} aria-hidden="true"/>{_uiText("Duplicate as draft")}</button>}
             {canUpdate && editable ? (
               <button
                 className="row-action"
@@ -3396,6 +3400,7 @@ export default function ProductsPage() {
   const [error, setError] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [createdNotice, setCreatedNotice] = useState(null);
+  const [duplicateSource,setDuplicateSource]=useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
   const [pricingProduct, setPricingProduct] = useState(null);
   const [sizeGuideProduct, setSizeGuideProduct] = useState(null);
@@ -3476,11 +3481,11 @@ export default function ProductsPage() {
               {createdNotice.imagesPending
                 ? `${createdNotice.imagesPending} image(s) still need uploading. `
                 : ""}
-              Next:{" "}
+              {createdNotice.duplicated ? _uiText("Review the copied details and set prices before submission.") : <>Next:{" "}
               {createdNotice.kind === "BUNDLE"
                 ? "assign bundle components and verify their stock"
                 : "receive stock for the exact variant and warehouse"}
-              . Approval and publication remain separate.
+              . Approval and publication remain separate.</>}
             </p>
             {canUser(user, "admin", "catalog.product.update", tenantId) ? (
               <>
@@ -3648,6 +3653,7 @@ export default function ProductsPage() {
                       canApprove={canApprove}
                       canUpdate={canUpdate}
                       key={product.id}
+                      onDuplicate={canCreate && enabledProductTypes.some(type=>type.vertical===product.vertical) ? item=>setDuplicateSource({tenantId,product:item}) : null}
                       onEdit={setEditingProduct}
                       onLifecycle={(item, action) =>
                         setLifecycle({ product: item, action })
@@ -3678,6 +3684,14 @@ export default function ProductsPage() {
           </>
         )}
       </section>
+      {canCreate && duplicateSource?.tenantId===tenantId && duplicateSource && <ProductDuplicateDialog
+        key={tenantId+duplicateSource.product.id} product={duplicateSource.product} tenantId={tenantId} accessToken={accessToken}
+        onClose={()=>setDuplicateSource(null)} onCreated={copy=>{
+          setDuplicateSource(null);
+          setCreatedNotice({name:copy.name,kind:copy.productKind,duplicated:true,tenantId});
+          setDraftSearch(copy.productCode);
+          setFilters(current=>({...current,page:1,status:"DRAFT",vertical:"ALL",search:copy.productCode}));
+        }}/>}
       {dialogOpen && lookups ? (
         <ProductDialog
           key={tenantId}

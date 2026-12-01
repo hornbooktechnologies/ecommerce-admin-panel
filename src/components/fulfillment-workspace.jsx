@@ -40,9 +40,9 @@ function AllocationDialog({ accessToken, onClose, onCreated, orderId, tenantId }
     let active = true;
     fulfillmentOptionsRequest(orderId, accessToken, tenantId).then((result) => {
       if (!active) return;
-      const first = result.sellerOrders.find((seller) => !seller.hasFulfillment
-        && seller.fulfillmentStatus !== "FULFILLED");
-      setOptions(result); setSellerOrderId(first?.id || "");
+      const sellerOrders = result.sellerOrders.filter(seller => !seller.hasFulfillment && seller.items.length > 0
+        && !["CANCELLED","COMPLETED"].includes(seller.status) && !["CANCELLED","FULFILLED"].includes(seller.fulfillmentStatus));
+      setOptions({ ...result, sellerOrders }); setSellerOrderId(sellerOrders[0]?.id || "");
     }).catch((requestError) => {
       if (active) setError(requestError.message || "Fulfilment options could not be loaded.");
     }).finally(() => { if (active) setLoading(false); });
@@ -109,7 +109,7 @@ function AllocationDialog({ accessToken, onClose, onCreated, orderId, tenantId }
     <header className="access-dialog-head"><span className="dialog-icon" data-tone="positive"><Warehouse size={19} aria-hidden="true" /></span><div><p className="eyebrow">Warehouse allocation</p><h2 id="allocation-title">Reserve fulfilment stock</h2></div><button aria-label="Close stock allocation" className="icon-button" disabled={saving} onClick={onClose} type="button"><X size={18} aria-hidden="true" /></button></header>
     {loading ? <GlobalLoader inline label="Loading warehouse stock" /> : !options ? <div className="inline-state inline-state-error" role="alert">{error}</div> : <form onSubmit={submit}>
       <div className="fulfillment-dialog-scroll">
-        <div className="fulfillment-allocation-grid"><label className="form-field"><span>Seller order <em>*</em></span><select value={sellerOrderId} onChange={(event) => setSellerOrderId(event.target.value)}>{options.sellerOrders.filter((entry) => !entry.hasFulfillment && entry.fulfillmentStatus !== "FULFILLED").map((entry) => <option key={entry.id} value={entry.id}>{entry.number} · {entry.merchantName}</option>)}</select></label><label className="form-field"><span>{_uiText("Warehouse")} <em>*</em></span><select value={warehouseId} onChange={(event) => { setWarehouseId(event.target.value); setSerials({}); }}><option value="">Select warehouse</option>{warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name} · {warehouse.city}</option>)}</select></label></div>
+        <div className="fulfillment-allocation-grid"><label className="form-field"><span>Seller order <em>*</em></span><select value={sellerOrderId} onChange={(event) => setSellerOrderId(event.target.value)}>{options.sellerOrders.map((entry) => <option key={entry.id} value={entry.id}>{entry.number} · {entry.merchantName}</option>)}</select></label><label className="form-field"><span>{_uiText("Warehouse")} <em>*</em></span><select value={warehouseId} onChange={(event) => { setWarehouseId(event.target.value); setSerials({}); }}><option value="">Select warehouse</option>{warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name} · {warehouse.city}</option>)}</select></label></div>
         {!seller ? <div className="fulfillment-empty"><Boxes size={25} aria-hidden="true" /><strong>Nothing left to allocate</strong><span>Every seller order already has a fulfilment record.</span></div> : <div className="allocation-item-list">{itemReadiness.map(({ item, inventory, selected, ready }) => <article className={ready ? "is-ready" : ""} key={item.id}><header><span className="manual-offer-icon"><Boxes size={17} aria-hidden="true" /></span><div><strong>{item.productName}</strong>{item.bundleProductName ? <small>Component of {item.bundleProductName}</small> : null}<span>{item.variantName || item.sku} · {item.quantity} required</span></div>{ready ? <span className="allocation-ready"><Check aria-hidden="true" size={14} />Ready</span> : <span className="allocation-short"><CircleAlert aria-hidden="true" size={14} />Action needed</span>}</header><div className="allocation-stock-row"><span><small>{_uiText("Available")}</small><strong>{inventory?.availableQuantity || 0}</strong></span><span><small>Reserved</small><strong>{inventory?.reservedQuantity || 0}</strong></span>{item.lotTracking ? <span><small>FEFO batches</small><strong>{inventory?.lots.length || 0}</strong></span> : null}{item.warrantyMonths ? <span><small>Warranty</small><strong>{item.warrantyMonths} months</strong></span> : null}</div>{item.serialTracking ? <fieldset className="serial-picker"><legend><ShieldCheck size={14} aria-hidden="true" />Select {item.quantity} serial number{item.quantity === 1 ? "" : "s"} · {selected.length} selected</legend><div>{(inventory?.serials || []).map((serial) => <label className={selected.includes(serial.id) ? "is-selected" : ""} key={serial.id}><input checked={selected.includes(serial.id)} onChange={() => toggleSerial(item.id, serial.id, item.quantity)} type="checkbox" /><span>{serial.number}</span><Check size={13} aria-hidden="true" /></label>)}</div>{!inventory?.serials.length ? <p>No available serial numbers in this warehouse.</p> : null}</fieldset> : null}</article>)}</div>}
         <label className="form-field fulfillment-notes"><span>Allocation notes</span><textarea maxLength={1000} rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
         {error ? <div className="inline-state inline-state-error" role="alert">{error}</div> : null}
@@ -155,7 +155,9 @@ export function FulfillmentWorkspace({ accessToken, canManage, details, onChange
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const fulfillments = details.fulfillments || [];
-  const unallocated = details.sellerOrders.filter((seller) => seller.fulfillmentStatus !== "FULFILLED"
+  const unallocated = details.sellerOrders.filter((seller) => !["CANCELLED","COMPLETED"].includes(seller.status)
+    && !["FULFILLED","CANCELLED"].includes(seller.fulfillmentStatus)
+    && details.items.some(item => item.sellerOrderId === seller.id && item.status !== "CANCELLED")
     && !fulfillments.some((fulfillment) => fulfillment.sellerOrderId === seller.id));
   const canAllocate = canManage && ["CONFIRMED", "PROCESSING"].includes(details.order.status)
     && unallocated.length > 0;

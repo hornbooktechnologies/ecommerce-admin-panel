@@ -410,6 +410,10 @@ export function catalogLookupsRequest(accessToken, tenantId) {
   return request("/api/admin/v1/catalog/lookups", { accessToken, tenantId });
 }
 
+export function duplicateCatalogProductRequest(id, input, accessToken, tenantId) {
+  return request(`/api/admin/v1/catalog/products/${id}/duplicate`, {method:"POST",body:input,accessToken,tenantId});
+}
+
 export function createCatalogProductRequest(input, accessToken, tenantId) {
   return request("/api/admin/v1/catalog/products", { method: "POST", body: input, accessToken, tenantId });
 }

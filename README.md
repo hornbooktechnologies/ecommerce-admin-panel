@@ -5,6 +5,12 @@ and restricted marketplace vendors.
 
 ## Local setup
 
+Next.js requires Node 20.9 or newer. For development, you can keep Node 18 active
+in your shell: `npm run dev`, `npm run build`, and `npm start` use a compatible
+Node installation from nvm when needed. They do not change the backend runtime.
+Use `npm run dev` for development; for production, run `npm run build` before
+`npm start`.
+
 ```powershell
 Copy-Item .env.example .env.local
 npm install
