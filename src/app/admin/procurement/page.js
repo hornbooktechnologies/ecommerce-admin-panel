@@ -1,5 +1,6 @@
 "use client";
 import { PurchaseOrderDialog } from "@/components/purchase-order-dialog";
+import { SupplierReceiptReturns } from "@/components/supplier-receipt-returns";
 import { Dialog, ErrorState, useDialog } from "@/components/procurement-dialog-shell";
 
 import {useLocalization as useUiLocalization} from '@/localization/provider';
@@ -84,7 +85,7 @@ function ReceiveDialog({ accessToken, line, onClose, onSaved, order, tenantId })
   </form></div></Dialog>;
 }
 
-function OrderDetail({ accessToken, canManage, initial, onClose, onUpdated, tenantId }) {
+function OrderDetail({ accessToken, canManage, canReturn, initial, onClose, onUpdated, tenantId }) {
  const {t: _uiText}=useUiLocalization();
 
   const [order, setOrder] = useState(initial); const [receiving, setReceiving] = useState(null);
@@ -99,6 +100,7 @@ function OrderDetail({ accessToken, canManage, initial, onClose, onUpdated, tena
     <div className="procurement-dialog-body"><ErrorState>{error}</ErrorState><div className="procurement-order-meta"><Status tone={statusTone[order.status]}>{titleCase(order.status)}</Status><span><CalendarClock aria-hidden="true" size={15} />Expected {order.expectedAt || "not scheduled"}</span><strong>{money.format(order.grandTotal || 0)}</strong></div>
       <div className="table-wrap"><><table className="tenant-table procurement-lines-table"><thead><tr><th>{_uiText("Product")}</th><th>Ordered</th><th>Received</th><th>Remaining</th><th>Unit cost</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(order.items || []).map((line) => <tr key={line.id}><td data-label="Product"><strong>{line.productName}</strong><small>{line.variantName} · {line.sku}</small></td><td data-label="Ordered">{quantity.format(line.orderedQuantity)}</td><td data-label="Received">{quantity.format(line.receivedQuantity)}</td><td data-label="Remaining"><strong>{quantity.format(line.remainingQuantity)}</strong></td><td data-label="Unit cost">{money.format(line.unitCost)}</td><td>{canManage && ["APPROVED", "PARTIALLY_RECEIVED"].includes(order.status) && line.remainingQuantity > 0 ? <button className="row-action row-action-positive" onClick={() => setReceiving(line)} type="button"><PackageOpen aria-hidden="true" size={15} />Receive</button> : null}</td></tr>)}</tbody></table></></div>
       {order.notes ? <div className="procurement-order-notes"><span>{_uiText("Order notes")}</span><p>{order.notes}</p></div> : null}
+      <SupplierReceiptReturns key={order.id} order={order} tenantId={tenantId} accessToken={accessToken} canReturn={canReturn} reload={reload}/>
     </div><footer><span>Created {new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span><div>{canManage && order.status === "DRAFT" ? <><button className="button button-danger" disabled={busy} onClick={() => transition("cancel")} type="button"><CircleX aria-hidden="true" size={17} />Cancel order</button><button className="button button-success" disabled={busy} onClick={() => transition("approve")} type="button"><Check aria-hidden="true" size={17} />Approve order</button></> : null}{canManage && order.status === "APPROVED" ? <button className="button button-danger" disabled={busy} onClick={() => transition("cancel")} type="button"><CircleX aria-hidden="true" size={17} />Cancel order</button> : null}<button className="button button-secondary" onClick={onClose} type="button">{_uiText("Close")}</button></div></footer>
     {receiving ? <ReceiveDialog accessToken={accessToken} line={receiving} onClose={() => setReceiving(null)} onSaved={async () => { setReceiving(null); await reload(); onUpdated(); }} order={order} tenantId={tenantId} /> : null}
   </section></div></Dialog>;
@@ -139,6 +141,6 @@ export default function ProcurementPage() {
       </section></>}
     {editor?.kind === "supplier" ? <SupplierDialog accessToken={accessToken} item={editor.item} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); load(); }} tenantId={tenantId} /> : null}
     {editor?.kind === "order" ? <PurchaseOrderDialog accessToken={accessToken} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); load(); }} options={options} tenantId={tenantId} /> : null}
-    {detail ? <OrderDetail accessToken={accessToken} canManage={canManage} initial={detail} onClose={() => setDetail(null)} onUpdated={load} tenantId={tenantId} /> : null}
+    {detail ? <OrderDetail accessToken={accessToken} canManage={canManage} canReturn={canManage && canUser(user,"admin","inventory.stock.manage",tenantId)} initial={detail} onClose={() => setDetail(null)} onUpdated={load} tenantId={tenantId} /> : null}
   </AppShell>;
 }

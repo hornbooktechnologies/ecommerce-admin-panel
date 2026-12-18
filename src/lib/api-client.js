@@ -694,6 +694,9 @@ export function listPurchaseOrdersRequest(filters, accessToken, tenantId) {
 export function purchaseOrderDetailsRequest(purchaseOrderId, accessToken, tenantId) {
   return request(`/api/admin/v1/purchase-orders/${purchaseOrderId}`, { accessToken, tenantId });
 }
+export function postSupplierReturnRequest(purchaseOrderId, input, accessToken, tenantId) {
+  return request(`/api/admin/v1/purchase-orders/${purchaseOrderId}/supplier-returns`, {method:"POST",body:input,accessToken,tenantId});
+}
 
 export function createPurchaseOrderRequest(input, accessToken, tenantId) {
   return request("/api/admin/v1/purchase-orders", { method: "POST", body: input, accessToken, tenantId });

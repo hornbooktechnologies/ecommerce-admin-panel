@@ -1352,12 +1352,12 @@ td {
 
 th:first-child,
 td:first-child {
-  padding-left: 0;
+  padding-inline-start: clamp(12px, 1.25vw, 20px);
 }
 
 th:last-child,
 td:last-child {
-  padding-right: 0;
+  padding-inline-end: clamp(12px, 1.25vw, 20px);
 }
 
 th {
@@ -6869,13 +6869,19 @@ tbody tr:hover td:first-child {
   table-layout: fixed;
 }
 
-.catalog-lifecycle-table th:nth-child(1) { width: 26%; }
-.catalog-lifecycle-table th:nth-child(2) { width: 9%; }
-.catalog-lifecycle-table th:nth-child(3) { width: 7%; }
-.catalog-lifecycle-table th:nth-child(4) { width: 10%; }
-.catalog-lifecycle-table th:nth-child(5) { width: 8%; }
-.catalog-lifecycle-table th:nth-child(6) { width: 10%; }
-.catalog-lifecycle-table th:nth-child(7) { width: 30%; }
+.catalog-lifecycle-table th:nth-child(1) { width: auto; }
+.catalog-lifecycle-table th:nth-child(2) { width: 12%; }
+.catalog-lifecycle-table th:nth-child(3) { width: 9%; }
+.catalog-lifecycle-table th:nth-child(4) { width: 14%; }
+.catalog-lifecycle-table th:nth-child(5) { width: 10%; }
+.catalog-lifecycle-table th:nth-child(6) { width: 15%; }
+.catalog-lifecycle-table th:nth-child(7) { width: 6rem; }
+
+.catalog-lifecycle-table th:last-child,
+.catalog-lifecycle-table td:last-child { text-align: end; }
+.catalog-lifecycle-table .stock-number,
+.catalog-lifecycle-table .price-range { font-variant-numeric: tabular-nums; }
+.catalog-directory .catalog-lifecycle-table { background: var(--surface); }
 
 .catalog-lifecycle-table td:first-child {
   white-space: normal;
@@ -7088,9 +7094,9 @@ tbody tr:hover td:first-child {
     display: grid;
     grid-template-columns: minmax(0, 1fr) repeat(2, minmax(110px, auto));
     grid-template-areas:
-      "product product publication"
+      "product product actions"
       "vertical variants price"
-      "available actions actions";
+      "available publication publication";
     gap: 0 18px;
     padding: 16px;
     background: color-mix(in srgb, var(--surface) 76%, transparent);
@@ -7135,7 +7141,8 @@ tbody tr:hover td:first-child {
   .catalog-lifecycle-table td:nth-child(6) { grid-area: publication; justify-items: end; padding-top: 0; }
   .catalog-lifecycle-table td:nth-child(7) { grid-area: actions; justify-items: end; padding-bottom: 0; }
 
-  .catalog-lifecycle-table td:first-child::before {
+  .catalog-lifecycle-table td:first-child::before,
+  .catalog-lifecycle-table td:last-child::before {
     content: none;
   }
 
@@ -7148,11 +7155,10 @@ tbody tr:hover td:first-child {
   .catalog-lifecycle-table tbody tr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      "product product"
+      "product actions"
       "publication publication"
       "vertical variants"
-      "price available"
-      "actions actions";
+      "price available";
     gap: 0 12px;
     padding: 14px;
   }
@@ -7165,6 +7171,11 @@ tbody tr:hover td:first-child {
   .catalog-lifecycle-table td:nth-child(6) {
     padding-top: 8px;
   }
+  .catalog-lifecycle-table tbody tr {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas: "product product actions" "publication publication publication" "vertical variants variants" "price available available";
+  }
+  .catalog-lifecycle-table td:nth-child(7) { align-self: start; justify-items: end; padding: 0; }
 
   .catalog-lifecycle-table .product-row-actions {
     width: 100%;
@@ -12202,8 +12213,13 @@ td {
   vertical-align: middle;
 }
 
-thead {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+/* Colour the cells as well as the group so sticky headers remain opaque. */
+:root table > thead,
+:root table > thead > tr > :is(th, td),
+:root th:is([scope="col"], [scope="colgroup"]),
+:root [role="columnheader"] {
+  background-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--ink);
 }
 
 tbody tr:focus-within {

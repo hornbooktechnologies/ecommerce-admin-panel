@@ -1,10 +1,15 @@
 "use client";
 import {useLocalization as useUiLocalization} from '@/localization/provider';
 import { ListingExcelExport } from "@/components/listing-excel-export";
+import { ProductActionsMenu } from "@/components/product-actions-menu";
+import dynamic from "next/dynamic";
+import { Printer } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
+  Ruler,
+  ListChecks,
   Copy,
   BadgeIndianRupee,
   Boxes,
@@ -3246,7 +3251,6 @@ function ProductRow({
         <strong className="stock-number">
           {product.availableQuantity.toLocaleString("en-IN")}
         </strong>
-        <button type="button" className="row-action" data-action="view" onClick={()=>onReadiness(product)}>{_uiText("Ready to sell?")}</button>
       </td>
       <td data-label="Status">
         <span className="product-stage">
@@ -3259,127 +3263,28 @@ function ProductRow({
         </span>
       </td>
       <td data-label="Actions">
-        {canUpdate || canApprove || onDuplicate ? (
-          <div className="product-row-actions">
-            {onDuplicate && <button type="button" className="row-action" data-action="edit" onClick={()=>onDuplicate(product)}><Copy size={14} aria-hidden="true"/>{_uiText("Duplicate as draft")}</button>}
-            {canUpdate && editable ? (
-              <button
-                className="row-action"
-                data-action="edit"
-                onClick={() => onEdit(product)}
-                type="button"
-              >
-                <PencilLine size={14} aria-hidden="true" />
-                {_uiText("Edit")} </button>
-            ) : null}
-            {canUpdate ? (
-              <button
-                className="row-action"
-                data-action="pricing"
-                onClick={() => onPrices(product)}
-                type="button"
-              >
-                <BadgeIndianRupee size={14} aria-hidden="true" />
-                {_uiText("Prices")} </button>
-            ) : null}
-            {canUpdate && product.vertical === "CLOTHING" ? (
-              <button
-                className="row-action"
-                data-action="edit"
-                onClick={() => onSizeGuide(product)}
-                type="button"
-              >
-                {_uiText("Size guide")} </button>
-            ) : null}
-            {canUpdate ? (
-              <button
-                className="row-action"
-                data-action="edit"
-                onClick={() => onSpecifications(product)}
-                type="button"
-              >
-                {_uiText("Specifications")} </button>
-            ) : null}
-            {canSubmit ? (
-              <button
-                className="row-action"
-                data-action="submit"
-                onClick={() => onLifecycle(product, "submit")}
-                type="button"
-              >
-                <Send size={14} aria-hidden="true" />
-                {_uiText("Submit")} </button>
-            ) : null}
-            {canReview ? (
-              <>
-                <button
-                  className="row-action"
-                  data-action="approve"
-                  onClick={() => onLifecycle(product, "approve")}
-                  type="button"
-                >
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  Approve
-                </button>
-                <button
-                  className="row-action"
-                  data-action="reject"
-                  onClick={() => onLifecycle(product, "reject")}
-                  type="button"
-                >
-                  <XCircle size={14} aria-hidden="true" />
-                  Changes
-                </button>
-              </>
-            ) : null}
-            {canPublish ? (
-              <button
-                className="row-action"
-                data-action="publish"
-                onClick={() => onLifecycle(product, "publish")}
-                type="button"
-              >
-                <Rocket size={14} aria-hidden="true" />
-                {_uiText("Publish")} </button>
-            ) : null}
-            {canUpdate &&
-            (archived ||
-              published ||
-              ["PENDING", "APPROVED"].includes(product.approvalStatus)) ? (
-              <button
-                className="row-action"
-                data-action={archived ? "restore" : "archive"}
-                onClick={() =>
-                  onLifecycle(product, archived ? "restore" : "archive")
-                }
-                type="button"
-              >
-                {archived ? (
-                  <RotateCcw size={14} aria-hidden="true" />
-                ) : (
-                  <Archive size={14} aria-hidden="true" />
-                )}
-                {archived ? "Restore" : _uiText("Archive")}
-              </button>
-            ) : null}
-            {canUpdate &&
-            ["DRAFT", "REJECTED"].includes(product.approvalStatus) &&
-            ["DRAFT", "ARCHIVED"].includes(product.publicationStatus) ? (
-              <button
-                className="row-action"
-                data-action="delete"
-                onClick={() => onLifecycle(product, "delete")}
-                type="button"
-              >
-                <Trash2 size={14} aria-hidden="true" />
-                {_uiText("Delete")} </button>
-            ) : null}
-          </div>
-        ) : null}
+        <ProductActionsMenu label={_uiText("Actions") + ": " + product.name} items={[
+          {label:_uiText("Ready to sell?"), icon:CheckCircle2, run:()=>onReadiness(product)},
+          canUpdate && editable && {label:_uiText("Edit"), icon:PencilLine, run:()=>onEdit(product)},
+          onDuplicate && {label:_uiText("Duplicate as draft"), icon:Copy, run:()=>onDuplicate(product)},
+          canUpdate && {label:_uiText("Prices"), icon:BadgeIndianRupee, run:()=>onPrices(product)},
+          canUpdate && product.vertical === "CLOTHING" && {label:_uiText("Size guide"), icon:Ruler, run:()=>onSizeGuide(product)},
+          canUpdate && {label:_uiText("Specifications"), icon:ListChecks, run:()=>onSpecifications(product)},
+          canSubmit && {label:_uiText("Submit"), icon:Send, run:()=>onLifecycle(product,"submit")},
+          canReview && {label:_uiText("Approve"), icon:CheckCircle2, run:()=>onLifecycle(product,"approve")},
+          canReview && {label:_uiText("Request changes"), icon:XCircle, run:()=>onLifecycle(product,"reject")},
+          canPublish && {label:_uiText("Publish"), icon:Rocket, run:()=>onLifecycle(product,"publish")},
+          canUpdate && (archived || published || ["PENDING","APPROVED"].includes(product.approvalStatus)) &&
+            {label:_uiText(archived?"Restore":"Archive"), icon:archived?RotateCcw:Archive, run:()=>onLifecycle(product,archived?"restore":"archive")},
+          canUpdate && ["DRAFT","REJECTED"].includes(product.approvalStatus) && ["DRAFT","ARCHIVED"].includes(product.publicationStatus) &&
+            {label:_uiText("Delete"), icon:Trash2, danger:true, run:()=>onLifecycle(product,"delete")},
+        ].filter(Boolean)}/>
       </td>
     </tr>
   );
 }
+
+const ProductLabelDialog = dynamic(() => import("@/components/product-label-dialog").then(m => m.ProductLabelDialog));
 
 export default function ProductsPage() {
  const {t: _uiText}=useUiLocalization();
@@ -3401,6 +3306,7 @@ export default function ProductsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [createdNotice, setCreatedNotice] = useState(null);
   const [duplicateSource,setDuplicateSource]=useState(null);
+  const [labelScope, setLabelScope] = useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
   const [pricingProduct, setPricingProduct] = useState(null);
   const [sizeGuideProduct, setSizeGuideProduct] = useState(null);
@@ -3633,7 +3539,12 @@ export default function ProductsPage() {
             ) : null}
           </div>
         ) : (
-          <><ListingExcelExport data={result} title={_uiText("products")} disabled={loading}/>
+          <><div className="page-actions">
+              <button type="button" className="button button-secondary" onClick={()=>setLabelScope({tenantId,userId:user.id})}>
+                <Printer aria-hidden="true" size={16}/>{_uiText("Print labels")}
+              </button>
+              <ListingExcelExport data={result} title={_uiText("products")} disabled={loading}/>
+            </div>
             <div className="table-wrap">
               <table className="tenant-table catalog-table catalog-lifecycle-table">
                 <thead>
@@ -3684,6 +3595,7 @@ export default function ProductsPage() {
           </>
         )}
       </section>
+      {labelScope && labelScope.tenantId === tenantId && labelScope.userId === user?.id && accessToken && <ProductLabelDialog key={tenantId} tenantId={tenantId} accessToken={accessToken} onClose={()=>setLabelScope(null)}/>}
       {canCreate && duplicateSource?.tenantId===tenantId && duplicateSource && <ProductDuplicateDialog
         key={tenantId+duplicateSource.product.id} product={duplicateSource.product} tenantId={tenantId} accessToken={accessToken}
         onClose={()=>setDuplicateSource(null)} onCreated={copy=>{

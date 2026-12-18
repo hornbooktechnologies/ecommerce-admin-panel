@@ -29,15 +29,14 @@ export function DashboardQuickView({ data, user, tenantId }) {
   const cards = cardDefinitions.filter(item => dashboardCanOpen(user, tenantId, item.href, item.permission));
   if (!cards.length) return null;
   return <section aria-labelledby="quick-view-title">
-    <div className={styles.sectionHeading}><div><h2 id="quick-view-title">{_uiText("Quick view")}</h2><p>{_uiText("Your store at a glance.")}</p></div><span className={styles.scope}>{_uiText("Current snapshot")}</span></div>
+    <h2 className="sr-only" id="quick-view-title">{_uiText("Quick view")}</h2>
     <div className={styles.cards}>{cards.map(card => {
       const Icon = card.icon;
       const value = dashboardCount(data?.metrics?.[card.key]);
       return <Link className={styles.metricCard} href={card.href} key={card.key} data-tone={card.tone}>
-        <div className={styles.cardTop}><span className={styles.icon}><Icon size={21} aria-hidden="true" /></span><span>{_uiText(card.scope)}</span></div>
-        <span className={styles.cardLabel}>{_uiText(card.label)}</span>
+        <div className={styles.cardTop}><span className={styles.icon}><Icon size={21} aria-hidden="true" /></span><span className={styles.cardLabel}>{_uiText(card.label)}</span></div>
         <strong className={styles.value} data-unavailable={value === null || undefined}>{count(value)}</strong>
-        <p>{_uiText(value === null ? "This count is unavailable. Try refreshing." : card.hint)}</p>
+        <p className={value === null ? undefined : "sr-only"}>{_uiText(value === null ? "This count is unavailable. Try refreshing." : card.hint)}</p>
         <span className={styles.cardFoot}>{_uiText(card.action)}<ArrowUpRight size={16} aria-hidden="true" /></span>
       </Link>;
     })}</div>
@@ -156,7 +155,7 @@ export function DashboardSalesChart({ data }) {
         </svg>
       </div>
       <div className={styles.axis} data-dense={rows.length > 4 || undefined} style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }} aria-hidden="true">{rows.map((row,index) => <span key={`${row.date}:${index}`}>{day(row.date)}</span>)}</div>
-      <table className="sr-only"><caption id="sales-data-caption">Daily order value and orders, reported in IST</caption><thead><tr><th>{_uiText("Date")}</th><th>Order value</th><th>{_uiText("Orders")}</th></tr></thead><tbody>{rows.map((row,index) => <tr key={`${row.date}:${index}`}><td>{day(row.date)}</td><td>{fullCurrency.format(row.revenue)}</td><td>{count(dashboardCount(row.orders))}</td></tr>)}</tbody></table>
+      <div className="sr-only"><table><caption id="sales-data-caption">Daily order value and orders, reported in IST</caption><thead><tr><th>{_uiText("Date")}</th><th>Order value</th><th>{_uiText("Orders")}</th></tr></thead><tbody>{rows.map((row,index) => <tr key={`${row.date}:${index}`}><td>{day(row.date)}</td><td>{fullCurrency.format(row.revenue)}</td><td>{count(dashboardCount(row.orders))}</td></tr>)}</tbody></table></div>
     </> : <div className={styles.empty}><ChartNoAxesCombined size={28} aria-hidden="true" /><strong>{unavailable ? "Order values are unavailable" : "No order trend yet"}</strong><p>{unavailable ? "Refresh the dashboard to try again." : "Daily values will appear here as orders are created."}</p></div>}
     <p className={styles.footnote}>Order value excludes drafts and cancelled orders. It is not collected payments.</p>
   </section>;
@@ -168,8 +167,21 @@ export function DashboardOrderChart({ data }) {
   const rows = Array.isArray(data) ? data : [];
   const unavailable = !Array.isArray(data) || rows.some(row => !row || dashboardCount(row.value) === null);
   const total = unavailable ? null : rows.reduce((sum, row) => sum + Number(row.value), 0);
+  const segments = total > 0 ? rows.map((row, index) => {
+    const start = rows.slice(0, index).reduce((sum, item) => sum + Number(item.value), 0);
+    return { start: start / total * 100, length: Number(row.value) / total * 100, tone: statusTones[row.label] || "neutral" };
+  }) : [];
   return <section className={styles.panel} data-panel="order-status" aria-labelledby="mix-chart-title">
-    <header className={styles.panelHeading}><div><h3 id="mix-chart-title">{_uiText("Order status")}</h3><p>All current orders</p></div><span className={styles.chartTotal}><small>Total orders</small><strong>{count(total)}</strong></span></header>
-    {total > 0 ? <ul className={styles.statusRows}>{rows.map((row,index) => <li key={`${row.label}:${index}`}><div><strong>{row.label}</strong><span><small>{Math.round(Number(row.value) / total * 100)}%</small><b>{count(Number(row.value))}</b></span></div><span className={styles.bar} aria-hidden="true"><i data-tone={statusTones[row.label] || "neutral"} style={{ transform: `scaleX(${Number(row.value) / total})` }} /></span></li>)}</ul> : <div className={styles.empty}><PackageCheck size={28} aria-hidden="true" /><strong>{unavailable ? "Order counts are unavailable" : "No orders yet"}</strong><p>{unavailable ? "Refresh the dashboard to try again." : "Order statuses will appear here when orders are created."}</p></div>}
+    <header className={styles.panelHeading}><div><h3 id="mix-chart-title">{_uiText("Order status")}</h3><p>{_uiText("All current orders")}</p></div></header>
+    {total > 0 && <div className={styles.dial}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        {segments.map(({ start, length, tone }, index) => length > 0 && <circle key={index}
+          cx="60" cy="60" r="51" pathLength="100" fill="none" data-tone={tone}
+          strokeWidth="11" strokeDasharray={`${length === 100 ? 100 : length - Math.min(.7, length * .1)} 100`}
+          strokeDashoffset={-start} transform="rotate(-90 60 60)" />)}
+      </svg>
+      <div><strong>{count(total)}</strong><small>{_uiText("Total orders")}</small></div>
+    </div>}
+    {total > 0 ? <ul className={styles.statusRows}>{rows.map((row,index) => <li key={`${row.label}:${index}`} data-tone={segments[index].tone}><div><strong>{_uiText(row.label)}</strong><span><small>{Math.round(Number(row.value) / total * 100)}%</small><b>{count(Number(row.value))}</b></span></div></li>)}</ul> : <div className={styles.empty}><PackageCheck size={28} aria-hidden="true" /><strong>{unavailable ? "Order counts are unavailable" : "No orders yet"}</strong><p>{unavailable ? "Refresh the dashboard to try again." : "Order statuses will appear here when orders are created."}</p></div>}
   </section>;
 }

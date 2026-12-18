@@ -3,6 +3,7 @@ import "./globals.css";
 import './appearance.css';
 import '@/localization/presentation.css';
 import "./inbox.css";
+import "./workspace.css";
 import { AuthProvider } from "@/components/auth-provider";
 import {AdminAppearance} from '@/components/admin-appearance';
 import {getAdminAppearance} from '@/lib/admin-appearance';

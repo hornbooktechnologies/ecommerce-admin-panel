@@ -230,3 +230,86 @@
 :global(html:not([data-theme="dark"])) .skeletonCard:nth-child(3) { background: var(--dash-peach); border-color: #ecc9a7; }
 :global(html:not([data-theme="dark"])) .skeletonCard:nth-child(4) { background: var(--dash-lilac); border-color: #d6bee6; }
 :global(html:not([data-theme="dark"])) .skeletonPanel { background: #edf3f0; border-color: #c9dbd0; }
+
+/* Haven: floating workspace, compact metrics and a live order dial. */
+.dashboard {
+  --glass: color-mix(in srgb,var(--surface) 82%,transparent);
+  --rim: color-mix(in srgb,var(--line) 58%,var(--surface));
+  grid-template-columns:minmax(0,1fr);
+  gap:20px;
+}
+.dashboard > * { min-width:0; }
+:global(.workspace):has(.dashboard) { min-width:0; padding-top:clamp(20px,2vw,32px); }
+:global(.workspace):has(.dashboard) > :global(.page-heading) { margin-bottom:18px; }
+:global(.workspace):has(.dashboard) > :global(.page-heading) :global(.page-description) { display:none; }
+:global(.workspace):has(.dashboard) :global(.dashboard-header-actions) > :global(.button) { border-radius:99px; min-height:44px; height:auto; }
+.dashboard .snapshot { gap:12px; margin:0; }
+.jump { display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:4px;border:1px solid var(--rim);border-radius:28px;background:var(--glass);backdrop-filter:blur(18px); }
+.jump a { display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; border-radius:99px; font-size:calc(13px * var(--theme-text-scale,1));font-weight:700;color:var(--ink);text-decoration:none;transition:background .2s ease; }
+.jump a:hover,.jump a:focus-visible { background:var(--accent-soft); color:var(--accent); }
+.dashboard :is(h2,h3) { scroll-margin-top:140px; }
+.dashboard .cards { gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); }
+.dashboard .cards .metricCard,.dashboard .panel[data-panel] {
+  min-width:0; border:1px solid var(--rim); border-radius:calc(24px * var(--theme-radius-scale,1));
+  box-shadow:inset 0 1px 0 #ffffff24,0 10px 28px #122b2610;
+  backdrop-filter:blur(22px) saturate(124%); background:var(--glass);
+}
+.dashboard .cards .metricCard { padding:clamp(14px,1.4vw,22px); background:color-mix(in srgb,var(--dash-card-bg,var(--tone-soft)) 68%,var(--glass)); }
+.dashboard .cards .metricCard:first-child {
+  background:linear-gradient(125deg,#e1fab9,#92eed7 58%,#61d5c4);
+  --ink:#103631; --tone:#154c43; --muted:#254e43; --line:#16554638; --dash-card-bg:#a5efdb;
+}
+.dashboard .cards .metricCard:first-child :is(.cardLabel,.value,.cardFoot) { color:var(--ink); }
+.dashboard .cards .metricCard:first-child .icon { background:#ffffff78;color:var(--ink); }
+.dashboard .cardTop { justify-content:flex-start;gap:10px;margin:0; }
+.dashboard .cardTop .cardLabel:last-child { padding:0;background:none; color:var(--ink);font-size:calc(14px * var(--theme-text-scale,1));line-height:1.3;overflow-wrap:anywhere; }
+.dashboard .cardTop .icon { flex:none; width:38px;height:38px;border-radius:50%; }
+.dashboard .cards .value { margin:10px 0 13px; font-size:calc(36px * var(--theme-text-scale,1));line-height:1.12;overflow-wrap:anywhere; }
+.dashboard .cards .value[data-unavailable] { font-size:calc(17px * var(--theme-text-scale,1)); }
+.dashboard .cardFoot { margin-top:auto; padding-top:11px; }
+.dashboard .panel[data-panel] { --dash-panel-accent:var(--accent); --dash-panel-bg:var(--surface); padding:clamp(16px,1.6vw,26px); }
+.dashboard .panelHeading :is(h2,h3) { color:var(--ink); }
+.dashboard .panelHeading { gap:10px;flex-wrap:wrap; }
+.dashboard .taskAction { min-height:44px; border-radius:99px; }
+.dashboard .workGrid,.dashboard .charts {gap:16px;}
+.performanceTitle { margin:2px 0 12px; font-size:calc(19px * var(--theme-text-scale,1)); letter-spacing:-.03em; }
+.scopeNote { font-size:calc(12px * var(--theme-text-scale,1));color:var(--muted);line-height:1.6;margin:12px 0 0; }
+.dial { position:relative;display:grid; place-items:center; width:min(164px,100%);aspect-ratio:1;margin:14px auto; }
+.dial svg { position:absolute;inset:0;width:100%;height:100%; }
+.dial div { display:grid;justify-items:center; max-width:72%;text-align:center; }
+.dial strong { font-size:calc(29px * var(--theme-text-scale,1));letter-spacing:-.045em;line-height:1.2; }
+.dial small { color:var(--muted); font-size:calc(12px * var(--theme-text-scale,1)); }
+.dial circle,.statusRows li { --segment:var(--muted);stroke:var(--segment); }
+.dashboard [data-tone="teal"] { --segment:var(--icon-teal); }
+.dashboard [data-tone="green"] { --segment:var(--positive); }
+.dashboard [data-tone="warm"] { --segment:var(--icon-warm); }
+.dashboard [data-tone="danger"] { --segment:var(--danger); }
+.dashboard .statusRows { gap:9px;margin:0; }
+.statusRows strong::before { content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--segment);margin-right:9px; }
+.dashboard :is(a,summary):focus-visible { outline:3px solid var(--accent);outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .dial svg {animation:dial-in .54s cubic-bezier(.16,1,.3,1);}
+  .dashboard .metricCard:hover {transform:translateY(-3px);}
+  .dashboard .cardFoot svg { transition:translate .25s ease; }
+  .dashboard .metricCard:hover .cardFoot svg {translate:2px -2px;}
+}
+@keyframes dial-in { from {transform:rotate(-24deg) scale(.92);opacity:.45;} }
+@media(max-width:1180px) {
+  .dashboard .cards {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .dashboard .snapshot {align-items:flex-start;}
+}
+@media(max-width:700px) {
+  .dashboard .cards {gap:10px;}
+  .dashboard .cards .metricCard {padding:13px;border-radius:18px;}
+  .dashboard .cardTop {flex-direction:column;align-items:flex-start;}
+  .dashboard .cardTop .cardLabel:last-child {font-size:calc(13px * var(--theme-text-scale,1));}
+  .dashboard .cardFoot {gap:3px; font-size:calc(12px * var(--theme-text-scale,1));}
+  .dashboard .cards .value {font-size:calc(30px * var(--theme-text-scale,1));}
+  .jump {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:20px;}
+  .jump a {text-align:center;padding:4px 8px;font-size:calc(12px * var(--theme-text-scale,1));}
+  .dashboard :is(h2,h3) {scroll-margin-top:180px;}
+}
+@media(max-width:360px) {
+  .dashboard .cards {grid-template-columns:minmax(0,1fr);}
+  .dashboard .cardTop {flex-direction:row;align-items:center;}
+}

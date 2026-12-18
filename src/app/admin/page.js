@@ -55,12 +55,26 @@ function DashboardContent({ accessToken, tenantId, user }) {
     area="admin" currentPath="/admin" description={_uiText("See your store at a glance, review open tasks and take the next step.")}
     eyebrow={_uiText("Daily operations")} loadingFallback={<DashboardRouteSkeleton />} title={_uiText("Dashboard")}>
     <div className={styles.dashboard}>
-      <p className="page-description">{_uiText('Business totals exclude online test orders. Order value is not collected cash. Test orders remain available in Orders.')}</p>
       {loading ? <DashboardSkeleton /> : error ? <section className="dashboard-error" role="alert"><span><TriangleAlert aria-hidden="true" size={22} /></span><div><strong>We couldn't load your dashboard</strong><p>{error}</p><p>Your task status is unknown until the data loads.</p></div><button className="button button-secondary" onClick={load} type="button"><RotateCcw aria-hidden="true" size={15} />{_uiText("Try again")}</button></section> : data ? <>
-        <div className={styles.snapshot}><span><Clock3 size={14} aria-hidden="true" />Updated {dashboardDate(updatedAt, { hour: "2-digit", minute: "2-digit" })} IST</span><span>Reload this page to update the counts.</span></div>
+        <div className={styles.snapshot}>
+          <nav className={styles.jump} aria-label={_uiText("Dashboard")}>
+            {canOrders && <a href="#performance-title">{_uiText("Order performance")}</a>}
+            <a href="#priority-title">{_uiText("Needs attention")}</a>
+            <a href="#shortcuts-title">{_uiText("Quick actions")}</a>
+            <a href="#activity-title">{_uiText("Recent activity")}</a>
+          </nav>
+          <span><Clock3 size={14} aria-hidden="true" />{_uiText("Updated")} {dashboardDate(updatedAt, { hour: "2-digit", minute: "2-digit" })} IST</span>
+        </div>
         <DashboardQuickView data={data} user={user} tenantId={tenantId} />
+        {canOrders && <section aria-labelledby="performance-title">
+          <h2 id="performance-title" className={styles.performanceTitle}>{_uiText("Order performance")}</h2>
+          <div className={styles.charts}>
+            <DashboardSalesChart data={data.salesTrend} />
+            <DashboardOrderChart data={data.orderMix} />
+          </div>
+          <p className={styles.scopeNote}>{_uiText('Business totals exclude online test orders. Order value is not collected cash. Test orders remain available in Orders.')}</p>
+        </section>}
         <div className={styles.workGrid}><DashboardPriorities data={data} user={user} tenantId={tenantId} /><DashboardShortcuts user={user} tenantId={tenantId} /></div>
-        {canOrders && <section aria-labelledby="performance-title"><div className={styles.sectionHeading}><div><h2 id="performance-title">{_uiText("Order performance")}</h2><p>{_uiText("Understand order value and your current workload.")}</p></div></div><div className={styles.charts}><DashboardSalesChart data={data.salesTrend} /><DashboardOrderChart data={data.orderMix} /></div></section>}
         <DashboardActivity events={events} />
       </> : null}
     </div>

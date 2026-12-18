@@ -1,0 +1,26 @@
+/* Commerce OS shell: floating, theme-aware controls with clear active states. */
+html[data-config-appearance] .app-frame .topbar {
+  background:color-mix(in srgb,var(--theme-header-bg,var(--surface)) 76%,transparent);
+  backdrop-filter:blur(24px) saturate(135%);
+  border:1px solid color-mix(in srgb,var(--line) 65%,var(--surface));
+  border-radius:calc(26px * var(--theme-radius-scale,1));
+  box-shadow:inset 0 1px 0 #ffffff25,0 8px 28px #122b260d;
+}
+.app-frame .topbar :is(.icon-button,.topbar-location-icon,.avatar) { border-radius:50%; }
+.app-frame .topbar .user-summary { border-radius:99px; }
+.app-frame .sidebar .nav-link { border-radius:calc(16px * var(--theme-radius-scale,1)); }
+.app-frame .sidebar .nav-link-icon { border-radius:50%; }
+html[data-config-appearance] .app-frame .sidebar .primary-nav .nav-link[aria-current="page"] .nav-link-icon,
+html[data-config-appearance] .app-frame .sidebar .primary-nav .nav-link[aria-current="page"] .nav-link-icon svg {
+  color:var(--sidebar-active-ink,var(--sidebar-ink));
+}
+.app-frame .sidebar .context-switcher { border-radius:calc(18px * var(--theme-radius-scale,1)); }
+.app-frame .sidebar .nav-link[aria-current="page"] { box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 16%,transparent); }
+@media(max-width:700px) {
+  .app-frame .app-content > .topbar { gap:4px; padding:8px; }
+  .app-frame .app-content .topbar-actions {gap:4px;}
+  .app-frame .app-content .topbar-actions [data-localization-controls] { flex:1 1 auto; }
+  .app-frame .topbar [data-localization-controls] label > span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+  .app-frame .topbar [data-localization-controls] select { min-width:0;width:clamp(76px,20vw,100px); min-height:44px; padding-inline:6px; }
+  .app-frame .topbar .icon-button { min-width:44px; min-height:44px; }
+}

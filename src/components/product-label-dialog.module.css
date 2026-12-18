@@ -1,0 +1,8 @@
+.search,.line,.variant{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.search{align-items:end}.search label{flex:1 1 14rem}
+.variant,.line{min-height:44px;padding:10px 0;border-bottom:1px solid var(--line)}
+.variant span,.line span{min-width:0;flex:1 1 9rem;overflow-wrap:anywhere}
+.variant small,.line small{display:block;color:var(--muted)}
+.line label{width:5rem}.line input{display:block}
+.preview{display:block;width:100%;height:clamp(180px,56dvh,780px);border:1px solid var(--line);background:white}
+.total{margin-inline-end:auto;align-self:center}.page{align-self:center}
